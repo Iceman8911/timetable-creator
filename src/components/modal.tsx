@@ -18,6 +18,7 @@ function BaseModal(prop: {
 	class?: string;
 	/** Normally, modal's have a z-index of 999 */
 	"z-index"?: number | undefined;
+	title?: string;
 }) {
 	const signal = () => signalMap().get(prop.modalId);
 
@@ -45,6 +46,14 @@ function BaseModal(prop: {
 							>
 								✕
 							</button>
+
+							<Show when={prop.title}>
+								{(title) => (
+									<>
+										<h2 class="text-center">{title()} </h2> <hr class="mb-4" />
+									</>
+								)}
+							</Show>
 
 							<div>{prop.children}</div>
 						</form>
