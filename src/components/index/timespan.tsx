@@ -1,6 +1,5 @@
 import ClockIcon from "lucide-solid/icons/clock";
 import PlusIcon from "lucide-solid/icons/plus";
-import XIcon from "lucide-solid/icons/x";
 import { createMemo, Index } from "solid-js";
 import { createStore, produce, type SetStoreFunction } from "solid-js/store";
 import * as v from "valibot";
@@ -12,7 +11,7 @@ import {
 	convertTimeStringToMinutes,
 } from "~/utils/date-and-time";
 import { getRandomUUID } from "~/utils/random";
-import { BaseButton } from "../button";
+import { BaseButton, ErrorButton } from "../button";
 import { BaseModal, showModal } from "../modal";
 
 export default function WeekTimespanDisplay() {
@@ -116,12 +115,10 @@ export default function WeekTimespanDisplay() {
 													{`${convertMinutesToTimeString(timespan().start)} - ${convertMinutesToTimeString(timespan().end)}`}
 												</div>
 
-												<BaseButton
-													class="btn-circle btn-sm btn-ghost btn-error"
+												<ErrorButton
+													class="btn-circle btn-sm btn-ghost"
 													onClick={() => deleteTimespanAtIndex(index)}
-												>
-													<XIcon />
-												</BaseButton>
+												></ErrorButton>
 											</li>
 										)}
 									</Index>
@@ -188,6 +185,19 @@ function TimeSpanModal(props: {
 		);
 	};
 
+	const handleDeleteTimespanAtIndex = (timespanIndex: number) => {
+		props.setTimeSpans(
+			produce((s) => {
+				const dayIndex = props.getDayIndexInTimespans(s);
+				if (!s[dayIndex]) return;
+
+				const timespans = s[dayIndex][1];
+
+				s[dayIndex][1] = timespans.filter((_, i) => i !== timespanIndex);
+			}),
+		);
+	};
+
 	return (
 		<BaseModal
 			modalId={props.dialogId}
@@ -228,8 +238,12 @@ function TimeSpanModal(props: {
 
 						return (
 							<fieldset class="fieldset w-60 place-self-center rounded-box border border-base-300 bg-base-200 p-4 md:w-52">
-								<legend class="fieldset-legend">
-									Timespan <XIcon />
+								<legend class="fieldset-legend w-full">
+									Timespan
+									<ErrorButton
+										class="btn-circle btn-sm btn-ghost"
+										onClick={() => handleDeleteTimespanAtIndex(index)}
+									></ErrorButton>
 								</legend>
 
 								<label class="label" for={startInputId}>
