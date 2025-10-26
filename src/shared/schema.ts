@@ -9,3 +9,14 @@ export const TimeString24HourSchema = v.pipe(
 export type TimeString24HourSchema = v.InferOutput<
 	typeof TimeString24HourSchema
 >;
+
+export const DayOfWeekSchema = v.union([
+	v.literal("Monday"),
+	v.literal("Tuesday"),
+	v.literal("Wednesday"),
+	v.literal("Thursday"),
+	v.literal("Friday"),
+	v.literal("Saturday"),
+	v.literal("Sunday"),
+]);
+export type DayOfWeekSchema = v.InferOutput<typeof DayOfWeekSchema>;
