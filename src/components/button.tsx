@@ -1,3 +1,4 @@
+import XIcon from "lucide-solid/icons/x";
 import type { ComponentProps } from "solid-js";
 
 export function BaseButton(props: ComponentProps<"button">) {
@@ -9,5 +10,16 @@ export function BaseButton(props: ComponentProps<"button">) {
 		>
 			{props.children}
 		</button>
+	);
+}
+
+export function ErrorButton(props: { onClick: () => void; class?: string }) {
+	return (
+		<BaseButton
+			class={`btn-error ${props.class ?? ""}`}
+			onClick={props.onClick}
+		>
+			<XIcon />
+		</BaseButton>
 	);
 }
