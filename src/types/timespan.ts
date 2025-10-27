@@ -16,6 +16,4 @@ export type Timespan = {
 	 */
 	end: number;
 };
-export type TimespansPerDay = Array<
-	[DayOfWeekSchema | "???", ReadonlyArray<Timespan>]
->;
+export type TimespansPerDay = Array<[DayOfWeekSchema | "???", Array<Timespan>]>;

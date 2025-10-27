@@ -99,9 +99,7 @@ export default function WeekTimespanDisplay() {
 										const dayIndex = getDayIndexInTimespans(s);
 										if (!s[dayIndex]) return;
 
-										s[dayIndex][1] = s[dayIndex][1].filter(
-											(_, i) => i !== timespanIndex,
-										);
+										s[dayIndex][1].splice(timespanIndex, 1);
 									}),
 								);
 							};
@@ -129,7 +127,19 @@ export default function WeekTimespanDisplay() {
 						return (
 							<>
 								<fieldset class="fieldset h-fit w-72 rounded-box border border-base-300 bg-base-200 p-4">
-									<legend class="fieldset-legend">{dayOfWeek()}</legend>
+									<legend class="fieldset-legend w-full">
+										{dayOfWeek()}
+										<ErrorButton
+											class="btn-circle btn-sm btn-ghost"
+											onClick={() =>
+												setTimespans(
+													produce((s) => {
+														s.splice(index, 1);
+													}),
+												)
+											}
+										></ErrorButton>
+									</legend>
 
 									<NameSelect />
 
@@ -191,9 +201,7 @@ function TimeSpanModal(props: {
 				const dayIndex = props.getDayIndexInTimespans(s);
 				if (!s[dayIndex]) return;
 
-				const timespans = s[dayIndex][1];
-
-				s[dayIndex][1] = timespans.filter((_, i) => i !== timespanIndex);
+				s[dayIndex][1].splice(timespanIndex, 1);
 			}),
 		);
 	};
