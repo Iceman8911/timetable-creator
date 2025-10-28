@@ -1,32 +1,23 @@
-# SolidStart
+# Terms
 
-Everything you need to build a Solid project, powered by [`solid-start`](https://start.solidjs.com);
+## Timespan
+- This is a period of time from a start to an end, e.g. "11:00 to 13:00"
+- Multiple can be assigned to a particular day.
+	- There can be overlap, but it will be ignored.
 
-## Creating a project
+## Activity
+- This is any thing the user wants to do, e.g biking, reading, gaming, etc.
+	- Multiple can be added by the user.
+- After a calculation, all the added activities will be dynamically allocated to the given [[#Timespan]]s.
+	- The calculations work on a daily / weekly / monthly basis depending on the amount of days (decided by the aforementioned *timespans*).
 
-```bash
-# create a new project in the current directory
-npm init solid@latest
-
-# create a new project in my-app
-npm init solid@latest my-app
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```bash
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-Solid apps are built with _presets_, which optimise your project for deployment to different environments.
-
-By default, `npm run build` will generate a Node app that you can run with `npm start`. To use a different preset, add it to the `devDependencies` in `package.json` and specify in your `app.config.js`.
-
-## This project was created with the [Solid CLI](https://github.com/solidjs-community/solid-cli)
+## Constraint
+- Any rule that limits / prioritizes / affects how an [[#Activity]] is 
+	- They can be assigned to these *activities* like:
+		- "Biking" should take *at least* **4 hours a week**.
+		- "Gaming" should take **15% of the time in a week**.
+		- "Reading" should take *at least* **45 minutes a day**.
+		- "Tending to the plants" should take *at most* **15 minutes a day**.
+		- "Stretching" should occur **as early as possible**.
+		- "Scuba Diving" should occur on **Monday**.
+		- Multiple of these can be attached to the same activity unless they conflict with each other. In that case, the smallest one is prioritized and / or it just outright fails.
