@@ -1,4 +1,4 @@
-import type { DayOfWeekSchema } from "./schema";
+import type { DayOfWeekSchema } from "~/models/timespan";
 
 export const DaysOfWeek = [
 	"Monday",
