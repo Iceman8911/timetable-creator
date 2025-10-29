@@ -3,6 +3,7 @@
 		"@solidjs/router": "^0.15.0",
 		"@solidjs/start": "^1.1.0",
 		"cally": "^0.8.0",
+		"date-fns": "^4.1.0",
 		"lucide-solid": "^0.548.0",
 		"solid-js": "^1.9.5",
 		"valibot": "^1.1.0",
