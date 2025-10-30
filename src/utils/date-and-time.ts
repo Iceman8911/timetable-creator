@@ -1,34 +1,21 @@
-// import * as v from "valibot";
+import * as dateFns from "date-fns";
+import * as v from "valibot";
+import type { CalenderMonthPropsSchema } from "~/models/cally";
+import { DayOfWeekSchema } from "~/models/timespan";
+import { DAY_OF_WEEK_FORMATTER } from "~/shared/constants";
 
-// /** e.g `2023-10-05T14:30:00` gets converted to `14:30` */
-// export function displayTimeFromDate(date: Date): TimeString24HourSchema {
-// 	return v.parse(
-// 		TimeString24HourSchema,
-// 		date.toLocaleTimeString("en-GB", {
-// 			hour: "2-digit",
-// 			hour12: false,
-// 			minute: "2-digit",
-// 		}),
-// 	);
-// }
+const YEAR_MONTH_DAY_FORMATTER = "y M d";
 
-// /** e.g `12:00` gets converted to 720 */
-// export function convertTimeStringToMinutes(
-// 	time: TimeString24HourSchema,
-// ): number {
-// 	const [hours = 0, minutes = 0] = time.split(":").map(Number);
+export function convertDateToDayOfWeek(date: Date): DayOfWeekSchema {
+	return v.parse(DayOfWeekSchema, dateFns.format(date, DAY_OF_WEEK_FORMATTER));
+}
 
-// 	return hours * 60 + minutes;
-// }
-
-// export function convertMinutesToTimeString(
-// 	minutes: number,
-// ): TimeString24HourSchema {
-// 	const hrs = Math.floor(minutes / 60);
-// 	const mins = minutes % 60;
-
-// 	const paddedHrs = String(hrs).padStart(2, "0");
-// 	const paddedMins = String(mins).padStart(2, "0");
-
-// 	return v.parse(TimeString24HourSchema, `${paddedHrs}:${paddedMins}`);
-// }
+export function convertCalendarMonthOnSelectDayDateDataToDate(
+	data: CalenderMonthPropsSchema,
+): Date {
+	return dateFns.parse(
+		`${data.year} ${data.month} ${data.day}`,
+		YEAR_MONTH_DAY_FORMATTER,
+		new Date(0),
+	);
+}

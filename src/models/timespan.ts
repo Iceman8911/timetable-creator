@@ -1,10 +1,12 @@
+/** biome-ignore-all lint/correctness/noConstructorReturn: <For reactivity in solidjs> */
 import * as dateFns from "date-fns";
+import { createMutable } from "solid-js/store";
 import * as v from "valibot";
+import { DAY_OF_WEEK_FORMATTER } from "~/shared/constants";
 import { getRandomUUID } from "~/utils/random";
 
 const TWELVE_HOUR_FORMATTER = "hh:mm a";
 const TWENTY_FOUR_HOUR_FORMATTER = "HH:mm";
-const DAY_OF_WEEK_FORMATTER = "eeee";
 
 export const TimeString12HourSchema = v.pipe(
 	v.string(),
@@ -79,6 +81,8 @@ class Timespan {
 				break;
 			}
 		}
+
+		return createMutable(this);
 	}
 
 	private static _convertDateTo12HourString(
@@ -143,6 +147,10 @@ class Timespan {
 /** An optimized (?) collection of timespans */
 export class TimespanCollection {
 	private _timespans: Timespan[] = [];
+
+	constructor() {
+		return createMutable(this);
+	}
 
 	addTimespan(
 		arg:

@@ -1,298 +1,250 @@
+import ChevronLeftIcon from "lucide-solid/icons/chevron-left";
+import ChevronRightIcon from "lucide-solid/icons/chevron-right";
 import ClockIcon from "lucide-solid/icons/clock";
 import PlusIcon from "lucide-solid/icons/plus";
-import { createMemo, Index } from "solid-js";
+import { createContext, createMemo, Index, useContext } from "solid-js";
 import { createStore, produce, type SetStoreFunction } from "solid-js/store";
 import * as v from "valibot";
 import { DaysOfWeek } from "~/shared/constants";
-import { DayOfWeekSchema, TimeString24HourSchema } from "~/shared/schema";
-import type { Timespan, TimespansPerDay } from "~/types/timespan";
-import {
-	convertMinutesToTimeString,
-	convertTimeStringToMinutes,
-} from "~/utils/date-and-time";
 import { getRandomUUID } from "~/utils/random";
 import { BaseButton, ErrorButton } from "../button";
-import { BaseModal, showModal } from "../modal";
+import { BaseModal, closeModal, showModal } from "../modal";
+import "cally";
+import * as dateFns from "date-fns";
+import { CalenderMonthOnSelectDayPropsSchema } from "~/models/cally";
+import { TimeString24HourSchema } from "~/models/timespan";
+import { gTimespanCollections } from "~/shared/variables";
+import {
+	convertCalendarMonthOnSelectDayDateDataToDate,
+	convertDateToDayOfWeek,
+} from "~/utils/date-and-time";
 
-export default function WeekTimespanDisplay() {
-	const [timespans, setTimespans] = createStore<TimespansPerDay>([]);
+const CONTAINER_CLASS =
+	"rounded-box border border-base-300 bg-base-200 shadow-lg";
 
-	const canAddMoreDayFields = () => timespans.length < DaysOfWeek.length;
+const SharedStore = createStore({
+	selectedDay: new Date(),
+	timespans: gTimespanCollections,
+});
 
-	const isDayAlreadyAdded = (day: DayOfWeekSchema) => {
-		return timespans.some(([addedDay]) => addedDay === day);
-	};
+const SharedContext = createContext(SharedStore);
 
-	const handleAddDayField = () => {
-		setTimespans(
-			produce((s) => {
-				s.push(["???", []]);
-			}),
-		);
-	};
-
+export default function MonthTimespanAndCalendarDisplay() {
 	return (
-		<div class="container">
-			<h2>Available Timespans</h2>
-
-			<div
-				class={`grid max-h-[75vh] w-fit gap-4 overflow-auto rounded-field border border-primary p-2 md:grid-cols-2 ${timespans.length ? "" : "hidden"}`}
-			>
-				<Index each={timespans}>
-					{(data, index) => {
-						const [dayInputId, dialogId] = [getRandomUUID(), getRandomUUID()];
-
-						const dayOfWeek = createMemo(() => data()[0]);
-						const timespanList = createMemo(() => data()[1]);
-
-						const getDayIndexInTimespans = (timeSpansPerDay: TimespansPerDay) =>
-							timeSpansPerDay.findIndex(([day]) => day === dayOfWeek());
-
-						function NameSelect() {
-							return (
-								<>
-									<label class="label" for={dayInputId}>
-										Day
-									</label>
-									<select
-										class="select select-primary mb-2"
-										id={dayInputId}
-										onInput={({ target: { value } }) => {
-											const validatedDay = v.safeParse(DayOfWeekSchema, value);
-
-											if (validatedDay.success) {
-												setTimespans(
-													produce((s) => {
-														const timespan = s[index];
-
-														if (timespan) {
-															timespan[0] = validatedDay.output;
-														}
-													}),
-												);
-											}
-										}}
-										value={dayOfWeek()}
-									>
-										<option disabled selected>
-											???
-										</option>
-										<Index each={DaysOfWeek}>
-											{(day) => (
-												<option
-													disabled={isDayAlreadyAdded(day())}
-													value={day()}
-												>
-													{day()}
-												</option>
-											)}
-										</Index>
-									</select>
-								</>
-							);
-						}
-
-						function TimeSpanListDisplay() {
-							const deleteTimespanAtIndex = (timespanIndex: number) => {
-								setTimespans(
-									produce((s) => {
-										const dayIndex = getDayIndexInTimespans(s);
-										if (!s[dayIndex]) return;
-
-										s[dayIndex][1].splice(timespanIndex, 1);
-									}),
-								);
-							};
-
-							return (
-								<ul class="list max-h-38 overflow-auto rounded-box bg-base-100 text-sm shadow-md">
-									<Index each={timespanList()}>
-										{(timespan, index) => (
-											<li class="list-row">
-												<div class="flex list-col-grow items-center text-info">
-													{`${convertMinutesToTimeString(timespan().start)} - ${convertMinutesToTimeString(timespan().end)}`}
-												</div>
-
-												<ErrorButton
-													class="btn-circle btn-sm btn-ghost"
-													onClick={() => deleteTimespanAtIndex(index)}
-												></ErrorButton>
-											</li>
-										)}
-									</Index>
-								</ul>
-							);
-						}
-
-						return (
-							<>
-								<fieldset class="fieldset h-fit w-72 rounded-box border border-base-300 bg-base-200 p-4">
-									<legend class="fieldset-legend w-full">
-										{dayOfWeek()}
-										<ErrorButton
-											class="btn-circle btn-sm btn-ghost"
-											onClick={() =>
-												setTimespans(
-													produce((s) => {
-														s.splice(index, 1);
-													}),
-												)
-											}
-										></ErrorButton>
-									</legend>
-
-									<NameSelect />
-
-									<TimeSpanListDisplay />
-
-									<BaseButton
-										class="btn-primary mt-6"
-										onClick={() => showModal(dialogId)}
-									>
-										<ClockIcon /> View / Edit Timespans
-									</BaseButton>
-								</fieldset>
-
-								<TimeSpanModal
-									dayOfWeek={dayOfWeek()}
-									dialogId={dialogId}
-									getDayIndexInTimespans={getDayIndexInTimespans}
-									setTimeSpans={setTimespans}
-									timeSpans={timespanList()}
-								/>
-							</>
-						);
-					}}
-				</Index>
+		<SharedContext.Provider value={SharedStore}>
+			<div>
+				<CalendarAndTimespans />
 			</div>
+		</SharedContext.Provider>
+	);
+}
 
-			<BaseButton
-				class="btn-primary mt-6"
-				disabled={!canAddMoreDayFields()}
-				onClick={handleAddDayField}
-			>
-				<PlusIcon /> Add Day
-			</BaseButton>
+function CalendarAndTimespans() {
+	return (
+		<div class="grid grid-rows-2 gap-4 sm:grid-cols-2 sm:grid-rows-1">
+			<Calendar />
+
+			<TimespansForSelectedPeriod />
 		</div>
 	);
 }
 
-function TimeSpanModal(props: {
-	dialogId: string;
-	dayOfWeek: DayOfWeekSchema | "???";
-	timeSpans: ReadonlyArray<Timespan>;
-	setTimeSpans: SetStoreFunction<TimespansPerDay>;
-	getDayIndexInTimespans: (timeSpansPerDay: TimespansPerDay) => number;
-}) {
-	const handleAddTimeSpan = (timeSpan: Timespan) => {
-		props.setTimeSpans(
-			produce((s) => {
-				const dayIndex = props.getDayIndexInTimespans(s);
-				if (!s[dayIndex]) return;
-
-				s[dayIndex][1] = [...s[dayIndex][1], timeSpan];
-			}),
-		);
-	};
-
-	const handleDeleteTimespanAtIndex = (timespanIndex: number) => {
-		props.setTimeSpans(
-			produce((s) => {
-				const dayIndex = props.getDayIndexInTimespans(s);
-				if (!s[dayIndex]) return;
-
-				s[dayIndex][1].splice(timespanIndex, 1);
-			}),
-		);
-	};
+function Calendar() {
+	const [store, setStore] = useContext(SharedContext);
 
 	return (
-		<BaseModal
-			modalId={props.dialogId}
-			title={
-				props.dayOfWeek !== "???"
-					? `${props.dayOfWeek} Timespans`
-					: props.dayOfWeek
-			}
-		>
-			<div class="grid md:grid-cols-2">
-				<Index each={props.timeSpans}>
-					{(timeSpan, index) => {
-						const [startInputId, endInputId] = [
-							getRandomUUID(),
-							getRandomUUID(),
-						];
+		<calendar-date class={`cally ${CONTAINER_CLASS}`}>
+			<ChevronLeftIcon
+				aria-label="Previous"
+				class="size-4 fill-current"
+				slot="previous"
+			/>
+			<ChevronRightIcon
+				aria-label="Next"
+				class="size-4 fill-current"
+				slot="next"
+			/>
+			<hr />
+			<calendar-month
+				onselectday={(e) => {
+					const validatedPropData = v.parse(
+						CalenderMonthOnSelectDayPropsSchema,
+						e.detail,
+					);
 
-						const handleSetStartOrEndTime = (
-							type: "start" | "end",
-							value: string,
-						) => {
-							const minutes = convertTimeStringToMinutes(
-								v.parse(TimeString24HourSchema, value),
-							);
+					setStore(
+						produce((s) => {
+							s.selectedDay =
+								convertCalendarMonthOnSelectDayDateDataToDate(
+									validatedPropData,
+								);
+						}),
+					);
+				}}
+			></calendar-month>
+		</calendar-date>
+	);
+}
 
-							props.setTimeSpans(
-								produce((s) => {
-									const dayIndex = props.getDayIndexInTimespans(s);
-									if (!s[dayIndex]) return;
+function TimespansForSelectedPeriod() {
+	const [store, setStore] = useContext(SharedContext);
 
-									const timespan = s[dayIndex][1][index];
-									if (!timespan) return;
+	const modalId = getRandomUUID();
 
-									timespan[type] = minutes;
-								}),
-							);
-						};
+	function Header() {
+		return (
+			<h2 class="text-center">
+				{/* E.g. Wednesday 3rd October, 2025 */}
+				Timespans for{" "}
+				<strong class="text-info text-sm">
+					{dateFns.format(store.selectedDay, "eeee do MMMM, y")}
+				</strong>
+			</h2>
+		);
+	}
 
+	function TimespanList() {
+		return (
+			<ul class={`list overflow-y-auto bg-base-300 ${CONTAINER_CLASS}`}>
+				<Index
+					each={store.timespans.getTimespans({
+						day: convertDateToDayOfWeek(store.selectedDay),
+						type: "startDay",
+					})}
+				>
+					{(val) => {
 						return (
-							<fieldset class="fieldset w-60 place-self-center rounded-box border border-base-300 bg-base-200 p-4 md:w-52">
-								<legend class="fieldset-legend w-full">
-									Timespan
-									<ErrorButton
-										class="btn-circle btn-sm btn-ghost"
-										onClick={() => handleDeleteTimespanAtIndex(index)}
-									></ErrorButton>
-								</legend>
+							<li class="list-row">
+								<div class="list-col-grow content-center text-info">
+									{val().timeSpanString}
+								</div>
 
-								<label class="label" for={startInputId}>
-									Start Time
-								</label>
-								<input
-									class="input"
-									id={startInputId}
-									onInput={({ target: { value } }) =>
-										handleSetStartOrEndTime("start", value)
+								<ErrorButton
+									class="btn-circle btn-sm"
+									onClick={() =>
+										setStore(
+											produce((s) => {
+												s.timespans.removeTimespans({
+													id: val().id,
+													type: "id",
+												});
+											}),
+										)
 									}
-									type="time"
-									value={convertMinutesToTimeString(timeSpan().start)}
-								/>
-
-								<label class="label" for={endInputId}>
-									End Time
-								</label>
-								<input
-									class="input"
-									id={endInputId}
-									onInput={({ target: { value } }) =>
-										handleSetStartOrEndTime("end", value)
-									}
-									type="time"
-									value={convertMinutesToTimeString(timeSpan().end)}
-								/>
-							</fieldset>
+								></ErrorButton>
+							</li>
 						);
 					}}
 				</Index>
-			</div>
+			</ul>
+		);
+	}
 
-			<BaseButton
-				class="btn-primary mt-6"
-				onClick={() => {
-					handleAddTimeSpan({ end: 0, start: 0 });
-				}}
-			>
+	function AddTimespanButton() {
+		return (
+			<BaseButton class="btn-primary btn-sm" onClick={() => showModal(modalId)}>
 				<PlusIcon /> Add Timespan
 			</BaseButton>
+		);
+	}
+
+	return (
+		<div
+			class={`grid grid-rows-[2.25rem_1fr_1.75rem] gap-4 p-4 contain-strict ${CONTAINER_CLASS}`}
+		>
+			<Header />
+
+			<TimespanList />
+
+			<AddTimespanButton />
+
+			<CreateTimespanDialog modalId={modalId} set={setStore} />
+		</div>
+	);
+}
+
+function CreateTimespanDialog(props: {
+	modalId: string;
+	set: (typeof SharedStore)[1];
+}) {
+	type StartAndEndData = {
+		start: TimeString24HourSchema;
+		end: TimeString24HourSchema;
+	};
+
+	const [startAndEndData, setStartAndEndData] = createStore<StartAndEndData>({
+		end: "00:00",
+		start: "00:00",
+	});
+
+	const [startId, endId] = [getRandomUUID(), getRandomUUID()];
+
+	function CreateTimespanButton() {
+		return (
+			<BaseButton
+				class="btn-primary btn-sm mt-2"
+				onClick={() => {
+					props.set(
+						produce((s) => {
+							s.timespans.addTimespan({
+								endTime: startAndEndData.end,
+								refDate: s.selectedDay,
+								startTime: startAndEndData.start,
+								type: "24hrTime",
+							});
+						}),
+					);
+
+					closeModal(props.modalId);
+				}}
+			>
+				<PlusIcon />
+				Add
+			</BaseButton>
+		);
+	}
+
+	return (
+		<BaseModal modalId={props.modalId}>
+			<fieldset class="fieldset rounded-box border border-base-300 bg-base-200 p-4">
+				<legend class="fieldset-legend">Timespans</legend>
+
+				<label class="label" for={startId}>
+					Starts on:
+				</label>
+				<input
+					class="input w-full"
+					id={startId}
+					onInput={({ target: { value } }) =>
+						setStartAndEndData(
+							produce((s) => {
+								s.start = v.parse(TimeString24HourSchema, value);
+							}),
+						)
+					}
+					placeholder="My awesome page"
+					type="time"
+				/>
+
+				<label class="label" for={endId}>
+					Ends on:
+				</label>
+				<input
+					class="input w-full"
+					id={endId}
+					onInput={({ target: { value } }) =>
+						setStartAndEndData(
+							produce((s) => {
+								s.end = v.parse(TimeString24HourSchema, value);
+							}),
+						)
+					}
+					placeholder="my-awesome-page"
+					type="time"
+				/>
+
+				<CreateTimespanButton />
+			</fieldset>
 		</BaseModal>
 	);
 }
