@@ -52,6 +52,20 @@ function CalendarAndTimespans() {
 function Calendar() {
 	const [store, setStore] = useContext(SharedContext);
 
+	const handleSetSelectedCalendarDay = (e: CustomEvent) => {
+		const validatedPropData = v.parse(
+			CalenderMonthOnSelectDayPropsSchema,
+			e.detail,
+		);
+
+		setStore(
+			produce((s) => {
+				s.selectedDay =
+					convertCalendarMonthOnSelectDayDateDataToDate(validatedPropData);
+			}),
+		);
+	};
+
 	return (
 		<calendar-date class={`cally ${CONTAINER_CLASS}`}>
 			<ChevronLeftIcon
@@ -66,21 +80,7 @@ function Calendar() {
 			/>
 			<hr />
 			<calendar-month
-				onselectday={(e) => {
-					const validatedPropData = v.parse(
-						CalenderMonthOnSelectDayPropsSchema,
-						e.detail,
-					);
-
-					setStore(
-						produce((s) => {
-							s.selectedDay =
-								convertCalendarMonthOnSelectDayDateDataToDate(
-									validatedPropData,
-								);
-						}),
-					);
-				}}
+				onselectday={handleSetSelectedCalendarDay}
 			></calendar-month>
 		</calendar-date>
 	);
@@ -104,6 +104,16 @@ function TimespansForSelectedPeriod() {
 	}
 
 	function TimespanList() {
+		const handleDeleteTimespan = (id: string) =>
+			setStore(
+				produce((s) => {
+					s.timespans.removeTimespans({
+						id: id,
+						type: "id",
+					});
+				}),
+			);
+
 		return (
 			<ul class={`list overflow-y-auto bg-base-300 ${CONTAINER_CLASS}`}>
 				<Index
@@ -121,16 +131,7 @@ function TimespansForSelectedPeriod() {
 
 								<ErrorButton
 									class="btn-circle btn-sm"
-									onClick={() =>
-										setStore(
-											produce((s) => {
-												s.timespans.removeTimespans({
-													id: val().id,
-													type: "id",
-												});
-											}),
-										)
-									}
+									onClick={() => handleDeleteTimespan(val().id)}
 								></ErrorButton>
 							</li>
 						);
@@ -179,24 +180,36 @@ function CreateTimespanDialog(props: {
 
 	const [startId, endId] = [getRandomUUID(), getRandomUUID()];
 
+	const handleSetStartAndEndDataFromInput = (
+		{ target: { value } }: InputEvent & { target: HTMLInputElement },
+		prop: keyof StartAndEndData,
+	) =>
+		setStartAndEndData(
+			produce((s) => {
+				s[prop] = v.parse(TimeString24HourSchema, value);
+			}),
+		);
+
 	function CreateTimespanButton() {
+		const handleCreateTimespan = () => {
+			props.set(
+				produce((s) => {
+					s.timespans.addTimespan({
+						endTime: startAndEndData.end,
+						refDate: s.selectedDay,
+						startTime: startAndEndData.start,
+						type: "24hrTime",
+					});
+				}),
+			);
+
+			closeModal(props.modalId);
+		};
+
 		return (
 			<BaseButton
 				class="btn-primary btn-sm mt-2"
-				onClick={() => {
-					props.set(
-						produce((s) => {
-							s.timespans.addTimespan({
-								endTime: startAndEndData.end,
-								refDate: s.selectedDay,
-								startTime: startAndEndData.start,
-								type: "24hrTime",
-							});
-						}),
-					);
-
-					closeModal(props.modalId);
-				}}
+				onClick={handleCreateTimespan}
 			>
 				<PlusIcon />
 				Add
@@ -215,14 +228,7 @@ function CreateTimespanDialog(props: {
 				<input
 					class="input w-full"
 					id={startId}
-					onInput={({ target: { value } }) =>
-						setStartAndEndData(
-							produce((s) => {
-								s.start = v.parse(TimeString24HourSchema, value);
-							}),
-						)
-					}
-					placeholder="My awesome page"
+					onInput={(e) => handleSetStartAndEndDataFromInput(e, "start")}
 					type="time"
 				/>
 
@@ -232,14 +238,7 @@ function CreateTimespanDialog(props: {
 				<input
 					class="input w-full"
 					id={endId}
-					onInput={({ target: { value } }) =>
-						setStartAndEndData(
-							produce((s) => {
-								s.end = v.parse(TimeString24HourSchema, value);
-							}),
-						)
-					}
-					placeholder="my-awesome-page"
+					onInput={(e) => handleSetStartAndEndDataFromInput(e, "end")}
 					type="time"
 				/>
 
