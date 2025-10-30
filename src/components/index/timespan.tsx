@@ -178,15 +178,32 @@ function CreateTimespanDialog(props: {
 		start: "00:00",
 	});
 
+	let $startTimeInput!: HTMLInputElement;
+	let $endTimeInput!: HTMLInputElement;
+
 	const handleSetStartAndEndDataFromInput = (
 		{ target: { value } }: InputEvent & { target: HTMLInputElement },
 		prop: keyof StartAndEndData,
-	) =>
+	) => {
+		/** Reset the custom validity */
+		$startTimeInput.setCustomValidity("");
+		$endTimeInput.setCustomValidity("");
+
 		setStartAndEndData(
 			produce((s) => {
 				s[prop] = v.parse(TimeString24HourSchema, value);
 			}),
 		);
+
+		// Ensure the ending time cannot be earlier than the starting time
+		if (startAndEndData.end < startAndEndData.start) {
+			const VALIDATION_ERROR_STRING =
+				"The timespan cannot end earlier than it started.";
+
+			$startTimeInput.setCustomValidity(VALIDATION_ERROR_STRING);
+			$endTimeInput.setCustomValidity(VALIDATION_ERROR_STRING);
+		}
+	};
 
 	const handleCreateTimespan = (
 		e: SubmitEvent & {
@@ -231,6 +248,7 @@ function CreateTimespanDialog(props: {
 					<input
 						class="input w-full"
 						onInput={(e) => handleSetStartAndEndDataFromInput(e, "start")}
+						ref={$startTimeInput}
 						required
 						type="time"
 						value={startAndEndData.start}
@@ -242,6 +260,7 @@ function CreateTimespanDialog(props: {
 					<input
 						class="input w-full"
 						onInput={(e) => handleSetStartAndEndDataFromInput(e, "end")}
+						ref={$endTimeInput}
 						required
 						type="time"
 						value={startAndEndData.end}
