@@ -188,24 +188,32 @@ function CreateTimespanDialog(props: {
 			}),
 		);
 
+	const handleCreateTimespan = (
+		e: SubmitEvent & {
+			currentTarget: HTMLFormElement;
+		},
+	) => {
+		e.preventDefault();
+
+		e.currentTarget.reportValidity();
+
+		props.set(
+			produce((s) => {
+				s.timespans.addTimespan({
+					endTime: startAndEndData.end,
+					refDate: s.selectedDay,
+					startTime: startAndEndData.start,
+					type: "24hrTime",
+				});
+			}),
+		);
+
+		closeModal(props.modalId);
+	};
+
 	function CreateTimespanButton() {
-		const handleCreateTimespan = () => {
-			props.set(
-				produce((s) => {
-					s.timespans.addTimespan({
-						endTime: startAndEndData.end,
-						refDate: s.selectedDay,
-						startTime: startAndEndData.start,
-						type: "24hrTime",
-					});
-				}),
-			);
-
-			closeModal(props.modalId);
-		};
-
 		return (
-			<BaseButton class="btn-primary col-span-2" onClick={handleCreateTimespan}>
+			<BaseButton class="btn-primary col-span-2" type="submit">
 				<PlusIcon />
 				Add
 			</BaseButton>
@@ -214,12 +222,16 @@ function CreateTimespanDialog(props: {
 
 	return (
 		<BaseModal modalId={props.modalId}>
-			<form class="grid grid-cols-[2fr_1.5fr] grid-rows-[1fr_1fr_3rem] gap-x-4 gap-y-2 rounded-box border border-base-300 bg-base-200 p-4 *:self-center">
+			<form
+				class="grid grid-cols-[2fr_1.5fr] grid-rows-[1fr_1fr_3rem] gap-x-4 gap-y-2 rounded-box border border-base-300 bg-base-200 p-4 *:self-center"
+				onSubmit={handleCreateTimespan}
+			>
 				<fieldset class="fieldset col-span-2">
 					<legend class="fieldset-legend">Starts today by:</legend>
 					<input
 						class="input w-full"
 						onInput={(e) => handleSetStartAndEndDataFromInput(e, "start")}
+						required
 						type="time"
 					/>
 				</fieldset>
@@ -229,13 +241,14 @@ function CreateTimespanDialog(props: {
 					<input
 						class="input w-full"
 						onInput={(e) => handleSetStartAndEndDataFromInput(e, "end")}
+						required
 						type="time"
 					/>
 				</fieldset>
 
 				<fieldset class="fieldset">
 					<legend class="fieldset-legend">Ends today?:</legend>
-					<select class="select w-full">
+					<select class="select w-full" required>
 						<option selected>Today</option>
 						<option>Tommorow</option>
 					</select>
