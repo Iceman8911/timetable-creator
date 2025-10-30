@@ -42,7 +42,7 @@ export const DayOfWeekSchema = v.union([
 ]);
 export type DayOfWeekSchema = v.InferOutput<typeof DayOfWeekSchema>;
 
-/** A period of time, e.g. From 9pm till 1am the next day.
+/** A period of time within the same day, e.g. From 9pm till 11pm.
  *
  * Uses 12-hour strings for consistency but can be initialized from 24-hour strings that time inputs produce.
  */
@@ -110,17 +110,10 @@ class Timespan {
 		return `${this.startTimeString} - ${this.endTimeString}`;
 	}
 
-	get startDay(): DayOfWeekSchema {
+	get day(): DayOfWeekSchema {
 		return v.parse(
 			DayOfWeekSchema,
 			dateFns.format(this.start, DAY_OF_WEEK_FORMATTER),
-		);
-	}
-
-	get endDay(): DayOfWeekSchema {
-		return v.parse(
-			DayOfWeekSchema,
-			dateFns.format(this.end, DAY_OF_WEEK_FORMATTER),
 		);
 	}
 }
@@ -150,9 +143,7 @@ export class TimespanCollection {
 			| { type: "start"; start: Date }
 			| { type: "end"; end: Date }
 			| { type: "startAndEnd"; start: Date; end: Date }
-			| { type: "startDay"; day: DayOfWeekSchema }
-			| { type: "endDay"; day: DayOfWeekSchema }
-			| { type: "startAndEndDay"; day: DayOfWeekSchema },
+			| { type: "day"; day: DayOfWeekSchema },
 	): void {
 		switch (arg.type) {
 			case "id": {
@@ -181,24 +172,9 @@ export class TimespanCollection {
 				);
 				break;
 			}
-			case "startDay": {
-				this._timespans = this._timespans.filter(
-					(val) => val.startDay !== arg.day,
-				);
+			case "day": {
+				this._timespans = this._timespans.filter((val) => val.day !== arg.day);
 
-				break;
-			}
-			case "endDay": {
-				this._timespans = this._timespans.filter(
-					(val) => val.endDay !== arg.day,
-				);
-
-				break;
-			}
-			case "startAndEndDay": {
-				this._timespans = this._timespans.filter(
-					(val) => val.startDay !== arg.day && val.endDay !== arg.day,
-				);
 				break;
 			}
 		}
@@ -210,9 +186,7 @@ export class TimespanCollection {
 			| { type: "start"; start: Date }
 			| { type: "end"; end: Date }
 			| { type: "startAndEnd"; start: Date; end: Date }
-			| { type: "startDay"; day: DayOfWeekSchema }
-			| { type: "endDay"; day: DayOfWeekSchema }
-			| { type: "startAndEndDay"; day: DayOfWeekSchema },
+			| { type: "day"; day: DayOfWeekSchema },
 	): ReadonlyArray<Timespan> {
 		switch (arg.type) {
 			case "id": {
@@ -235,16 +209,8 @@ export class TimespanCollection {
 						val.end.getTime() === arg.start.getTime(),
 				);
 			}
-			case "startDay": {
-				return this._timespans.filter((val) => val.startDay === arg.day);
-			}
-			case "endDay": {
-				return this._timespans.filter((val) => val.endDay === arg.day);
-			}
-			case "startAndEndDay": {
-				return this._timespans.filter(
-					(val) => val.startDay === arg.day && val.endDay === arg.day,
-				);
+			case "day": {
+				return this._timespans.filter((val) => val.day === arg.day);
 			}
 		}
 	}
