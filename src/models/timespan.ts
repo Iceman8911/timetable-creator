@@ -2,11 +2,14 @@
 import * as dateFns from "date-fns";
 import { createMutable } from "solid-js/store";
 import * as v from "valibot";
-import { DAY_OF_WEEK_FORMATTER } from "~/shared/constants";
+import { DATE_FNS_FORMATTER } from "~/shared/constants";
+import {
+	convert24HourStringToDate,
+	convertDateTo12HourString,
+} from "~/utils/date-and-time";
 import { getRandomUUID } from "~/utils/random";
 
-const TWELVE_HOUR_FORMATTER = "hh:mm a";
-const TWENTY_FOUR_HOUR_FORMATTER = "HH:mm";
+const { DAY_OF_WEEK: DAY_OF_WEEK_FORMATTER } = DATE_FNS_FORMATTER;
 
 export const TimeString12HourSchema = v.pipe(
 	v.string(),
@@ -70,35 +73,13 @@ class Timespan {
 			}
 
 			case "24hrTime": {
-				this.start = Timespan._convert24HourStringToDate(
-					arg.startTime,
-					arg.refDate,
-				);
-				this.end = Timespan._convert24HourStringToDate(
-					arg.endTime,
-					arg.refDate,
-				);
+				this.start = convert24HourStringToDate(arg.startTime, arg.refDate);
+				this.end = convert24HourStringToDate(arg.endTime, arg.refDate);
 				break;
 			}
 		}
 
 		return createMutable(this);
-	}
-
-	private static _convertDateTo12HourString(
-		date: Date,
-	): TimeString12HourSchema {
-		return v.parse(
-			TimeString12HourSchema,
-			dateFns.format(date, TWELVE_HOUR_FORMATTER),
-		);
-	}
-
-	private static _convert24HourStringToDate(
-		str: TimeString24HourSchema,
-		referenceDate: Date,
-	): Date {
-		return dateFns.parse(str, TWENTY_FOUR_HOUR_FORMATTER, referenceDate);
 	}
 
 	private get _startInMilliseconds(): number {
@@ -116,12 +97,12 @@ class Timespan {
 
 	/** @example "11:04 AM" */
 	get startTimeString(): TimeString12HourSchema {
-		return Timespan._convertDateTo12HourString(this.start);
+		return convertDateTo12HourString(this.start);
 	}
 
 	/** @example "4:32 PM" */
 	get endTimeString(): TimeString12HourSchema {
-		return Timespan._convertDateTo12HourString(this.end);
+		return convertDateTo12HourString(this.end);
 	}
 
 	/** @example "11:04 AM - 4:32 PM" */
