@@ -130,7 +130,7 @@ function TimespansForSelectedPeriod() {
 								</div>
 
 								<ErrorButton
-									class="btn-circle btn-sm"
+									class="btn-circle btn-xs"
 									onClick={() => handleDeleteTimespan(val().id)}
 								></ErrorButton>
 							</li>
@@ -174,7 +174,7 @@ function CreateTimespanDialog(props: {
 	};
 
 	const [startAndEndData, setStartAndEndData] = createStore<StartAndEndData>({
-		end: "00:00",
+		end: "23:59",
 		start: "00:00",
 	});
 
@@ -233,6 +233,7 @@ function CreateTimespanDialog(props: {
 						onInput={(e) => handleSetStartAndEndDataFromInput(e, "start")}
 						required
 						type="time"
+						value={startAndEndData.start}
 					/>
 				</fieldset>
 
@@ -243,6 +244,7 @@ function CreateTimespanDialog(props: {
 						onInput={(e) => handleSetStartAndEndDataFromInput(e, "end")}
 						required
 						type="time"
+						value={startAndEndData.end}
 					/>
 				</fieldset>
 
