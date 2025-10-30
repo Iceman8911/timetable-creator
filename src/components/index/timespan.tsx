@@ -178,8 +178,6 @@ function CreateTimespanDialog(props: {
 		start: "00:00",
 	});
 
-	const [startId, endId] = [getRandomUUID(), getRandomUUID()];
-
 	const handleSetStartAndEndDataFromInput = (
 		{ target: { value } }: InputEvent & { target: HTMLInputElement },
 		prop: keyof StartAndEndData,
@@ -207,10 +205,7 @@ function CreateTimespanDialog(props: {
 		};
 
 		return (
-			<BaseButton
-				class="btn-primary btn-sm mt-2"
-				onClick={handleCreateTimespan}
-			>
+			<BaseButton class="btn-primary col-span-2" onClick={handleCreateTimespan}>
 				<PlusIcon />
 				Add
 			</BaseButton>
@@ -219,31 +214,35 @@ function CreateTimespanDialog(props: {
 
 	return (
 		<BaseModal modalId={props.modalId}>
-			<fieldset class="fieldset rounded-box border border-base-300 bg-base-200 p-4">
-				<legend class="fieldset-legend">Timespans</legend>
+			<form class="grid grid-cols-[2fr_1.5fr] grid-rows-[1fr_1fr_3rem] gap-x-4 gap-y-2 rounded-box border border-base-300 bg-base-200 p-4 *:self-center">
+				<fieldset class="fieldset col-span-2">
+					<legend class="fieldset-legend">Starts today by:</legend>
+					<input
+						class="input w-full"
+						onInput={(e) => handleSetStartAndEndDataFromInput(e, "start")}
+						type="time"
+					/>
+				</fieldset>
 
-				<label class="label" for={startId}>
-					Starts on:
-				</label>
-				<input
-					class="input w-full"
-					id={startId}
-					onInput={(e) => handleSetStartAndEndDataFromInput(e, "start")}
-					type="time"
-				/>
+				<fieldset class="fieldset">
+					<legend class="fieldset-legend">Ends by:</legend>
+					<input
+						class="input w-full"
+						onInput={(e) => handleSetStartAndEndDataFromInput(e, "end")}
+						type="time"
+					/>
+				</fieldset>
 
-				<label class="label" for={endId}>
-					Ends on:
-				</label>
-				<input
-					class="input w-full"
-					id={endId}
-					onInput={(e) => handleSetStartAndEndDataFromInput(e, "end")}
-					type="time"
-				/>
+				<fieldset class="fieldset">
+					<legend class="fieldset-legend">Ends today?:</legend>
+					<select class="select w-full">
+						<option selected>Today</option>
+						<option>Tommorow</option>
+					</select>
+				</fieldset>
 
 				<CreateTimespanButton />
-			</fieldset>
+			</form>
 		</BaseModal>
 	);
 }
