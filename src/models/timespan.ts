@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/correctness/noConstructorReturn: <For reactivity in solidjs> */
+import { ReactiveMap } from "@solid-primitives/map";
 import * as dateFns from "date-fns";
 import { createMutable } from "solid-js/store";
 import * as v from "valibot";
@@ -121,7 +122,7 @@ class Timespan {
 /** An optimized (?) collection of timespans */
 export class TimespanCollection {
 	/** map of timespans indexed by their id */
-	private _timespans = new Map<string, Timespan>();
+	private _timespans = new ReactiveMap<string, Timespan>();
 
 	constructor() {
 		return createMutable(this);
