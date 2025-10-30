@@ -119,7 +119,7 @@ function TimespansForSelectedPeriod() {
 				<Index
 					each={store.timespans.getTimespans({
 						day: convertDateToDayOfWeek(store.selectedDay),
-						type: "startDay",
+						type: "day",
 					})}
 				>
 					{(val) => {
