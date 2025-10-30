@@ -127,13 +127,16 @@ export class TimespanCollection {
 	}
 
 	addTimespan(
-		arg:
+		...args: ReadonlyArray<
 			| { type: "timespan"; timespan: Timespan }
-			| ConstructorParameters<typeof Timespan>[0],
+			| ConstructorParameters<typeof Timespan>[0]
+		>
 	) {
-		const timespan = arg.type === "timespan" ? arg.timespan : new Timespan(arg);
-
-		this._timespans.push(timespan);
+		this._timespans.push(
+			...args.map((arg) =>
+				arg.type === "timespan" ? arg.timespan : new Timespan(arg),
+			),
+		);
 	}
 
 	/** Removes any timespans that match the argument data */
