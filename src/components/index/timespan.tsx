@@ -1,6 +1,7 @@
 import ChevronLeftIcon from "lucide-solid/icons/chevron-left";
 import ChevronRightIcon from "lucide-solid/icons/chevron-right";
 import ClockIcon from "lucide-solid/icons/clock";
+import EllipsisIcon from "lucide-solid/icons/ellipsis";
 import PlusIcon from "lucide-solid/icons/plus";
 import { createContext, createMemo, Index, useContext } from "solid-js";
 import { createStore, produce, type SetStoreFunction } from "solid-js/store";
@@ -53,6 +54,17 @@ function CalendarAndTimespans() {
 function Calendar() {
 	const [store, setStore] = useContext(SharedContext);
 
+	function CalendarHeader() {
+		return (
+			<div class="flex items-center justify-between px-4 pt-2">
+				Your Free Days{" "}
+				<BaseButton class="btn-ghost btn-circle btn-sm">
+					<EllipsisIcon />
+				</BaseButton>
+			</div>
+		);
+	}
+
 	const handleSetSelectedCalendarDay = (e: CustomEvent) => {
 		const validatedPropData = v.parse(
 			CalenderMonthOnSelectDayPropsSchema,
@@ -68,22 +80,26 @@ function Calendar() {
 	};
 
 	return (
-		<calendar-date class={`cally ${CONTAINER_CLASS}`}>
-			<ChevronLeftIcon
-				aria-label="Previous"
-				class="size-4 fill-current"
-				slot="previous"
-			/>
-			<ChevronRightIcon
-				aria-label="Next"
-				class="size-4 fill-current"
-				slot="next"
-			/>
-			<hr />
-			<calendar-month
-				onselectday={handleSetSelectedCalendarDay}
-			></calendar-month>
-		</calendar-date>
+		<div class={CONTAINER_CLASS}>
+			<CalendarHeader />
+
+			<calendar-date class="cally size-76 min-h-fit">
+				<ChevronLeftIcon
+					aria-label="Previous"
+					class="size-4 fill-current"
+					slot="previous"
+				/>
+				<ChevronRightIcon
+					aria-label="Next"
+					class="size-4 fill-current"
+					slot="next"
+				/>
+				<hr class="opacity-25" />
+				<calendar-month
+					onselectday={handleSetSelectedCalendarDay}
+				></calendar-month>
+			</calendar-date>
+		</div>
 	);
 }
 
@@ -96,7 +112,7 @@ function TimespansForSelectedPeriod() {
 		return (
 			<h2 class="text-center text-sm">
 				{/* E.g. Wednesday 3rd October, 2025 */}
-				Timespans for{" "}
+				Liesure Periods for{" "}
 				<strong class="text-info">
 					{dateFns.format(store.selectedDay, "eeee do MMMM, y")}
 				</strong>
