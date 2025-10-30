@@ -120,10 +120,15 @@ class Timespan {
 
 /** An optimized (?) collection of timespans */
 export class TimespanCollection {
-	private _timespans: Timespan[] = [];
+	/** map of timespans indexed by their id */
+	private _timespans = new Map<string, Timespan>();
 
 	constructor() {
 		return createMutable(this);
+	}
+
+	get values(): MapIterator<Timespan> {
+		return this._timespans.values();
 	}
 
 	addTimespan(
@@ -132,54 +137,18 @@ export class TimespanCollection {
 			| ConstructorParameters<typeof Timespan>[0]
 		>
 	) {
-		this._timespans.push(
-			...args.map((arg) =>
-				arg.type === "timespan" ? arg.timespan : new Timespan(arg),
-			),
-		);
+		for (const arg of args) {
+			const timespan =
+				arg.type === "timespan" ? arg.timespan : new Timespan(arg);
+
+			this._timespans.set(timespan.id, timespan);
+		}
 	}
 
-	/** Removes any timespans that match the argument data */
-	removeTimespans(
-		arg:
-			| { type: "id"; id: string }
-			| { type: "start"; start: Date }
-			| { type: "end"; end: Date }
-			| { type: "startAndEnd"; start: Date; end: Date }
-			| { type: "day"; day: DayOfWeekSchema },
-	): void {
-		switch (arg.type) {
-			case "id": {
-				this._timespans = this._timespans.filter((val) => val.id !== arg.id);
-
-				break;
-			}
-			case "start": {
-				this._timespans = this._timespans.filter(
-					(val) => val.start.getTime() !== arg.start.getTime(),
-				);
-
-				break;
-			}
-			case "end": {
-				this._timespans = this._timespans.filter(
-					(val) => val.end.getTime() !== arg.end.getTime(),
-				);
-				break;
-			}
-			case "startAndEnd": {
-				this._timespans = this._timespans.filter(
-					(val) =>
-						val.start.getTime() !== arg.start.getTime() &&
-						val.end.getTime() !== arg.start.getTime(),
-				);
-				break;
-			}
-			case "day": {
-				this._timespans = this._timespans.filter((val) => val.day !== arg.day);
-
-				break;
-			}
+	/** Removes any timespans with the given ids */
+	removeTimespans(...ids: ReadonlyArray<string>): void {
+		for (const id of ids) {
+			this._timespans.delete(id);
 		}
 	}
 
@@ -193,27 +162,31 @@ export class TimespanCollection {
 	): ReadonlyArray<Timespan> {
 		switch (arg.type) {
 			case "id": {
-				return this._timespans.filter((val) => val.id === arg.id);
+				const possibleTimespan = this._timespans.get(arg.id);
+
+				return possibleTimespan ? [possibleTimespan] : [];
 			}
 			case "start": {
-				return this._timespans.filter(
-					(val) => val.start.getTime() === arg.start.getTime(),
-				);
+				return this.values
+					.filter((val) => val.start.getTime() === arg.start.getTime())
+					.toArray();
 			}
 			case "end": {
-				return this._timespans.filter(
-					(val) => val.end.getTime() === arg.end.getTime(),
-				);
+				return this.values
+					.filter((val) => val.end.getTime() === arg.end.getTime())
+					.toArray();
 			}
 			case "startAndEnd": {
-				return this._timespans.filter(
-					(val) =>
-						val.start.getTime() === arg.start.getTime() &&
-						val.end.getTime() === arg.start.getTime(),
-				);
+				return this.values
+					.filter(
+						(val) =>
+							val.start.getTime() === arg.start.getTime() &&
+							val.end.getTime() === arg.end.getTime(),
+					)
+					.toArray();
 			}
 			case "day": {
-				return this._timespans.filter((val) => val.day === arg.day);
+				return this.values.filter((val) => val.day === arg.day).toArray();
 			}
 		}
 	}

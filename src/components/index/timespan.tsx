@@ -107,10 +107,7 @@ function TimespansForSelectedPeriod() {
 		const handleDeleteTimespan = (id: string) =>
 			setStore(
 				produce((s) => {
-					s.timespans.removeTimespans({
-						id: id,
-						type: "id",
-					});
+					s.timespans.removeTimespans(id);
 				}),
 			);
 
