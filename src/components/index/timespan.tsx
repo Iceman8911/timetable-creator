@@ -213,7 +213,7 @@ function CreateTimespanDialog(props: {
 
 	function CreateTimespanButton() {
 		return (
-			<BaseButton class="btn-primary col-span-2" type="submit">
+			<BaseButton class="btn-primary" type="submit">
 				<PlusIcon />
 				Add
 			</BaseButton>
@@ -223,10 +223,10 @@ function CreateTimespanDialog(props: {
 	return (
 		<BaseModal modalId={props.modalId}>
 			<form
-				class="grid grid-cols-[2fr_1.5fr] grid-rows-[1fr_1fr_3rem] gap-x-4 gap-y-2 rounded-box border border-base-300 bg-base-200 p-4 *:self-center"
+				class="grid grid-rows-[1fr_1fr_3rem] gap-x-4 gap-y-2 rounded-box border border-base-300 bg-base-200 p-4 *:self-center"
 				onSubmit={handleCreateTimespan}
 			>
-				<fieldset class="fieldset col-span-2">
+				<fieldset class="fieldset">
 					<legend class="fieldset-legend">Starts today by:</legend>
 					<input
 						class="input w-full"
@@ -246,14 +246,6 @@ function CreateTimespanDialog(props: {
 						type="time"
 						value={startAndEndData.end}
 					/>
-				</fieldset>
-
-				<fieldset class="fieldset">
-					<legend class="fieldset-legend">Ends today?:</legend>
-					<select class="select w-full" required>
-						<option selected>Today</option>
-						<option>Tommorow</option>
-					</select>
 				</fieldset>
 
 				<CreateTimespanButton />
