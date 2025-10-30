@@ -93,10 +93,10 @@ function TimespansForSelectedPeriod() {
 
 	function Header() {
 		return (
-			<h2 class="text-center">
+			<h2 class="text-center text-sm">
 				{/* E.g. Wednesday 3rd October, 2025 */}
 				Timespans for{" "}
-				<strong class="text-info text-sm">
+				<strong class="text-info">
 					{dateFns.format(store.selectedDay, "eeee do MMMM, y")}
 				</strong>
 			</h2>
