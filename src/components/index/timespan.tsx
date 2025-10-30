@@ -32,7 +32,8 @@ const SharedContext = createContext(SharedStore);
 export default function MonthTimespanAndCalendarDisplay() {
 	return (
 		<SharedContext.Provider value={SharedStore}>
-			<div>
+			{/* The scale here is a small workaround with the opacity messing up the Week headers */}
+			<div class="scale-[100.1%]">
 				<CalendarAndTimespans />
 			</div>
 		</SharedContext.Provider>
