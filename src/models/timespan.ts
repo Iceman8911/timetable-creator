@@ -57,7 +57,7 @@ class Timespan {
 
 	constructor(
 		arg:
-			| { type: "normal"; start: Date; end: Date }
+			| { type: "date"; start: Date; end: Date }
 			| {
 					type: "24hrTime";
 					startTime: TimeString24HourSchema;
@@ -66,7 +66,7 @@ class Timespan {
 			  },
 	) {
 		switch (arg.type) {
-			case "normal": {
+			case "date": {
 				this.start = arg.start;
 				this.end = arg.end;
 				break;
