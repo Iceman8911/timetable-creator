@@ -2,7 +2,7 @@
 import * as dateFns from "date-fns";
 import { createMutable } from "solid-js/store";
 import * as v from "valibot";
-import { DATE_FNS_FORMATTER } from "~/shared/constants";
+import { DATE_FNS_FORMATTER, DAYS_OF_WEEK } from "~/shared/constants";
 import {
 	convert24HourStringToDate,
 	convertDateTo12HourString,

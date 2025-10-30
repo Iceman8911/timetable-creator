@@ -5,7 +5,7 @@ import PlusIcon from "lucide-solid/icons/plus";
 import { createContext, createMemo, Index, useContext } from "solid-js";
 import { createStore, produce, type SetStoreFunction } from "solid-js/store";
 import * as v from "valibot";
-import { DaysOfWeek } from "~/shared/constants";
+import { DAYS_OF_WEEK } from "~/shared/constants";
 import { getRandomUUID } from "~/utils/random";
 import { BaseButton, ErrorButton } from "../button";
 import { BaseModal, closeModal, showModal } from "../modal";

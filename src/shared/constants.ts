@@ -6,7 +6,7 @@ export const DATE_FNS_FORMATTER = {
 	TWENTY_FOUR_HOUR: "HH:mm",
 } as const;
 
-export const DaysOfWeek = [
+export const DAYS_OF_WEEK = [
 	"Monday",
 	"Tuesday",
 	"Wednesday",
