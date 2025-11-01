@@ -10,7 +10,11 @@ import {
 } from "~/utils/date-and-time";
 import { getRandomUUID } from "~/utils/random";
 
-const { DAY_OF_WEEK: DAY_OF_WEEK_FORMATTER } = DATE_FNS_FORMATTER;
+const {
+	DAY_OF_WEEK: DAY_OF_WEEK_FORMATTER,
+	DAY_OF_MONTH: DAY_OF_MONTH_FORMATTER,
+	MONTH_OF_YEAR: MONTH_OF_YEAR_FORMATTER,
+} = DATE_FNS_FORMATTER;
 
 export const TimeString12HourSchema = v.pipe(
 	v.string(),
@@ -42,6 +46,22 @@ export const DayOfWeekSchema = v.union([
 	v.literal("Sunday"),
 ]);
 export type DayOfWeekSchema = v.InferOutput<typeof DayOfWeekSchema>;
+
+export const MonthOfYearSchema = v.union([
+	v.literal("January"),
+	v.literal("February"),
+	v.literal("March"),
+	v.literal("April"),
+	v.literal("May"),
+	v.literal("June"),
+	v.literal("July"),
+	v.literal("August"),
+	v.literal("September"),
+	v.literal("October"),
+	v.literal("November"),
+	v.literal("December"),
+]);
+export type MonthOfYearSchema = v.InferOutput<typeof MonthOfYearSchema>;
 
 /** A period of time within the same day, e.g. From 9pm till 11pm.
  *
@@ -111,10 +131,21 @@ class Timespan {
 		return `${this.startTimeString} - ${this.endTimeString}`;
 	}
 
-	get day(): DayOfWeekSchema {
+	get dayOfWeek(): DayOfWeekSchema {
 		return v.parse(
 			DayOfWeekSchema,
 			dateFns.format(this.start, DAY_OF_WEEK_FORMATTER),
+		);
+	}
+
+	get dayOfMonth(): `${number}` {
+		return `${Number(dateFns.format(this.start, DAY_OF_MONTH_FORMATTER))}`;
+	}
+
+	get monthOfYear(): MonthOfYearSchema {
+		return v.parse(
+			MonthOfYearSchema,
+			dateFns.format(this.start, MONTH_OF_YEAR_FORMATTER),
 		);
 	}
 }
@@ -187,7 +218,7 @@ export class TimespanCollection {
 					.toArray();
 			}
 			case "day": {
-				return this.values.filter((val) => val.day === arg.day).toArray();
+				return this.values.filter((val) => val.dayOfWeek === arg.day).toArray();
 			}
 		}
 	}

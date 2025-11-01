@@ -3,10 +3,20 @@ import ChevronRightIcon from "lucide-solid/icons/chevron-right";
 import ClockIcon from "lucide-solid/icons/clock";
 import EllipsisIcon from "lucide-solid/icons/ellipsis";
 import PlusIcon from "lucide-solid/icons/plus";
-import { createContext, createMemo, Index, useContext } from "solid-js";
+import {
+	createContext,
+	createEffect,
+	createMemo,
+	getOwner,
+	Index,
+	on,
+	onMount,
+	runWithOwner,
+	useContext,
+} from "solid-js";
 import { createStore, produce, type SetStoreFunction } from "solid-js/store";
 import * as v from "valibot";
-import { DAYS_OF_WEEK } from "~/shared/constants";
+import { DATE_FNS_FORMATTER, DAYS_OF_WEEK } from "~/shared/constants";
 import { getRandomUUID } from "~/utils/random";
 import { BaseButton, ErrorButton } from "../button";
 import { BaseModal, closeModal, showModal } from "../modal";
@@ -79,6 +89,76 @@ function Calendar() {
 		);
 	};
 
+	const autoToggleStatusIconsOnCalendarDays = (
+		$calendarMonthRef: HTMLElement,
+	) => {
+		onMount(() => {
+			// Get the owner so solid-js can cleanup the effect
+			const owner = getOwner();
+
+			// Wait a bit so the shadow root containing the calender buttons is initialized
+			setTimeout(() => {
+				runWithOwner(owner, () => {
+					let $calendarDayBtns = new Set<HTMLElement>();
+
+					const statusIconClass = "calendarDayWithStatusIcon";
+
+					// Add status icon CSS directly to the shadow root
+					const style = document.createElement("style");
+					style.textContent = `
+						.${statusIconClass}::after {
+							content: '';
+							position: absolute;
+							width: 0.5rem;
+							height: 0.5rem;
+							top: 0;
+							right: 0;
+							background-color: lightblue;
+							border-radius: 50%;
+						}
+					`;
+					$calendarMonthRef.shadowRoot?.appendChild(style);
+
+					createEffect(() => {
+						// Undo the status icon changes to previous buttons
+						for (const btn of $calendarDayBtns) {
+							btn.classList.remove(statusIconClass);
+						}
+
+						const currentMonthOfYear = dateFns.format(
+							store.selectedDay,
+							DATE_FNS_FORMATTER.MONTH_OF_YEAR,
+						);
+
+						const daysInCurrentMonthWithTimespans = new Set<string>(
+							gTimespanCollections.values
+								// Filter out only the days in the current month
+								.filter(
+									(timespan) => timespan.monthOfYear === currentMonthOfYear,
+								)
+								// Return the days e.g 12, 22
+								.map((timespan) => timespan.dayOfMonth),
+						);
+
+						// Get the new set of calender buttons to append the status icon to
+						$calendarDayBtns = new Set(
+							Iterator.from(
+								$calendarMonthRef.shadowRoot?.querySelectorAll("button") ?? [],
+							).filter((btn) =>
+								daysInCurrentMonthWithTimespans.has(btn.textContent ?? ""),
+							),
+						);
+
+						for (const btn of $calendarDayBtns) {
+							btn.style.position = "relative";
+							btn.classList.add(statusIconClass);
+						}
+					});
+				});
+			}, 1);
+		});
+	};
+
 	return (
 		<div class={CONTAINER_CLASS}>
 			<CalendarHeader />
@@ -97,6 +177,7 @@ function Calendar() {
 				<hr class="opacity-25" />
 				<calendar-month
 					onselectday={handleSetSelectedCalendarDay}
+					ref={autoToggleStatusIconsOnCalendarDays}
 				></calendar-month>
 			</calendar-date>
 		</div>
@@ -111,10 +192,9 @@ function TimespansForSelectedPeriod() {
 	function Header() {
 		return (
 			<h2 class="text-center text-sm">
-				{/* E.g. Wednesday 3rd October, 2025 */}
 				Liesure Periods for{" "}
 				<strong class="text-info">
-					{dateFns.format(store.selectedDay, "eeee do MMMM, y")}
+					{dateFns.format(store.selectedDay, DATE_FNS_FORMATTER.DAY_MONTH_YEAR)}
 				</strong>
 			</h2>
 		);

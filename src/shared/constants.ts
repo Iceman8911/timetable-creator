@@ -1,7 +1,12 @@
 import type { DayOfWeekSchema } from "~/models/timespan";
 
 export const DATE_FNS_FORMATTER = {
+	/* E.g. Wednesday 3rd October, 2025 */
+	DAY_MONTH_YEAR: "eeee do MMMM, y",
+	DAY_OF_MONTH: "d",
 	DAY_OF_WEEK: "eeee",
+	MONTH_AND_DAY: "MMMM d",
+	MONTH_OF_YEAR: "MMMM",
 	TWELVE_HOUR: "hh:mm a",
 	TWENTY_FOUR_HOUR: "HH:mm",
 } as const;
