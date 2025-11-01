@@ -7,9 +7,11 @@ import {
 	createContext,
 	createEffect,
 	createMemo,
+	createSignal,
 	getOwner,
 	Index,
 	on,
+	onCleanup,
 	onMount,
 	runWithOwner,
 	useContext,
@@ -23,12 +25,14 @@ import { BaseModal, closeModal, showModal } from "../modal";
 import "cally";
 import * as dateFns from "date-fns";
 import { CalenderMonthOnSelectDayPropsSchema } from "~/models/cally";
-import { TimeString24HourSchema } from "~/models/timespan";
+import { MonthOfYearSchema, TimeString24HourSchema } from "~/models/timespan";
 import { gTimespanCollections } from "~/shared/variables";
 import {
 	convertCalendarMonthOnSelectDayDateDataToDate,
 	convertDateToDayOfWeek,
+    convertDateToMonthOfYear,
 } from "~/utils/date-and-time";
+import { waitTillEndOfTick } from "~/utils/delay";
 
 const CONTAINER_CLASS =
 	"rounded-box border border-base-300 bg-base-200 shadow-lg";
@@ -63,6 +67,7 @@ function CalendarAndTimespans() {
 
 function Calendar() {
 	const [store, setStore] = useContext(SharedContext);
+	const [displayedMonth, setDisplayedMonth]= createSignal<MonthOfYearSchema>(convertDateToMonthOfYear(store.selectedDay))
 
 	function CalendarHeader() {
 		return (
@@ -89,75 +94,106 @@ function Calendar() {
 		);
 	};
 
+	const executeCallbackAfterShadowDomLoads = (callback: ()=>void)=>{
+	onMount(()=>{
+	// Get the owner so solid-js can cleanup the effect
+	const owner = getOwner();
+
+	// Wait a bit so the shadow root containing the calender buttons is initialized
+	waitTillEndOfTick(() => {
+		runWithOwner(owner, () => {
+			callback()
+		});
+	} );
+	})
+	}
+
 	const autoToggleStatusIconsOnCalendarDays = (
 		$calendarMonthRef: HTMLElement,
 	) => {
-		onMount(() => {
-			// Get the owner so solid-js can cleanup the effect
-			const owner = getOwner();
+	executeCallbackAfterShadowDomLoads(()=>{
+	let $calendarDayBtns = new Set<HTMLElement>();
 
-			// Wait a bit so the shadow root containing the calender buttons is initialized
-			setTimeout(() => {
-				runWithOwner(owner, () => {
-					let $calendarDayBtns = new Set<HTMLElement>();
+	const statusIconClass = "calendarDayWithStatusIcon";
 
-					const statusIconClass = "calendarDayWithStatusIcon";
+	// Add status icon CSS directly to the shadow root
+	const style = document.createElement("style");
+	style.textContent = `
+		.${statusIconClass}::after {
+			content: '';
+			position: absolute;
+			width: 0.5rem;
+			height: 0.5rem;
+			top: 0;
+			right: 0;
+			background-color: lightblue;
+			border-radius: 50%;
+		}
+	`;
+	$calendarMonthRef.shadowRoot?.appendChild(style);
 
-					// Add status icon CSS directly to the shadow root
-					const style = document.createElement("style");
-					style.textContent = `
-						.${statusIconClass}::after {
-							content: '';
-							position: absolute;
-							width: 0.5rem;
-							height: 0.5rem;
-							top: 0;
-							right: 0;
-							background-color: lightblue;
-							border-radius: 50%;
-						}
-					`;
-					$calendarMonthRef.shadowRoot?.appendChild(style);
+	createEffect(() => {
+		// Undo the status icon changes to previous buttons
+		for (const btn of $calendarDayBtns) {
+			btn.classList.remove(statusIconClass);
+		}
 
-					createEffect(() => {
-						// Undo the status icon changes to previous buttons
-						for (const btn of $calendarDayBtns) {
-							btn.classList.remove(statusIconClass);
-						}
+		const daysInCurrentMonthWithTimespans = new Set<string>(
+			gTimespanCollections.values
+				// Filter out only the days in the displayed month
+				.filter(
+					(timespan) => timespan.monthOfYear === displayedMonth(),
+				)
+				// Return the days e.g 12, 22
+				.map((timespan) => timespan.dayOfMonth),
+		);
 
-						const currentMonthOfYear = dateFns.format(
-							store.selectedDay,
-							DATE_FNS_FORMATTER.MONTH_OF_YEAR,
-						);
+		// Get the new set of calender buttons to append the status icon to
+		$calendarDayBtns = new Set(
+			Iterator.from(
+				$calendarMonthRef.shadowRoot?.querySelectorAll("button") ?? [],
+			).filter((btn) =>
+				daysInCurrentMonthWithTimespans.has(btn.textContent ?? ""),
+			),
+		);
 
-						const daysInCurrentMonthWithTimespans = new Set<string>(
-							gTimespanCollections.values
-								// Filter out only the days in the current month
-								.filter(
-									(timespan) => timespan.monthOfYear === currentMonthOfYear,
-								)
-								// Return the days e.g 12, 22
-								.map((timespan) => timespan.dayOfMonth),
-						);
-
-						// Get the new set of calender buttons to append the status icon to
-						$calendarDayBtns = new Set(
-							Iterator.from(
-								$calendarMonthRef.shadowRoot?.querySelectorAll("button") ?? [],
-							).filter((btn) =>
-								daysInCurrentMonthWithTimespans.has(btn.textContent ?? ""),
-							),
-						);
-
-						for (const btn of $calendarDayBtns) {
-							btn.style.position = "relative";
-							btn.classList.add(statusIconClass);
-						}
-					});
-				});
-			}, 1);
-		});
+		for (const btn of $calendarDayBtns) {
+			btn.style.position = "relative";
+			btn.classList.add(statusIconClass);
+		}
+	});
+	})
 	};
+
+  const syncCalendarMonthWithSignal = (
+    $calendarMonthRef: HTMLElement,
+  ) => {
+    executeCallbackAfterShadowDomLoads(()=>{
+      // TODO: Make this more accurate later but it works rn
+      const $monthHeadingDisplayText = $calendarMonthRef.shadowRoot?.querySelector("[part]")
+
+      const $calendarDateRef = $calendarMonthRef.parentElement
+
+      const $nextMonthBtnToggle = $calendarDateRef?.querySelector("[slot=next]")
+      const $previousMonthBtnToggle = $calendarDateRef?.querySelector("[slot=previous]")
+
+      const signalSyncListener = () => {
+        setTimeout(()=>{const headingText = v.parse(MonthOfYearSchema, $monthHeadingDisplayText?.textContent)
+
+        setDisplayedMonth(headingText)},1)
+      }
+
+      $nextMonthBtnToggle?.addEventListener("click", signalSyncListener)
+      $previousMonthBtnToggle?.addEventListener("click", signalSyncListener)
+
+      onCleanup(()=>{
+        $nextMonthBtnToggle?.removeEventListener("click", signalSyncListener)
+        $previousMonthBtnToggle?.removeEventListener("click", signalSyncListener)
+
+      })
+    })
+
+  }
 
 	return (
 		<div class={CONTAINER_CLASS}>
@@ -180,7 +216,10 @@ function Calendar() {
 
 				<calendar-month
 					onselectday={handleSetSelectedCalendarDay}
-					ref={autoToggleStatusIconsOnCalendarDays}
+					ref={ref=>{
+					autoToggleStatusIconsOnCalendarDays(ref)
+					syncCalendarMonthWithSignal(ref)
+					}}
 				></calendar-month>
 			</calendar-date>
 		</div>

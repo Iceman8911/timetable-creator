@@ -3,6 +3,7 @@ import * as v from "valibot";
 import type { CalenderMonthPropsSchema } from "~/models/cally";
 import {
 	DayOfWeekSchema,
+	MonthOfYearSchema,
 	TimeString12HourSchema,
 	type TimeString24HourSchema,
 } from "~/models/timespan";
@@ -39,4 +40,11 @@ export function convert24HourStringToDate(
 	referenceDate: Date,
 ): Date {
 	return dateFns.parse(str, DATE_FNS_FORMATTER.TWENTY_FOUR_HOUR, referenceDate);
+}
+
+export function convertDateToMonthOfYear(date: Date): MonthOfYearSchema{
+  return v.parse(
+			MonthOfYearSchema,
+			dateFns.format(date, DATE_FNS_FORMATTER.MONTH_OF_YEAR),
+		)
 }
