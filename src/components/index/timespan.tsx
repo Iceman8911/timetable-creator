@@ -169,8 +169,7 @@ function Calendar() {
     $calendarMonthRef: HTMLElement,
   ) => {
     executeCallbackAfterShadowDomLoads(()=>{
-      // TODO: Make this more accurate later but it works rn
-      const $monthHeadingDisplayText = $calendarMonthRef.shadowRoot?.querySelector("[part]")
+      const $monthHeadingDisplayText = $calendarMonthRef.shadowRoot?.querySelector("[part=heading]")
 
       const $calendarDateRef = $calendarMonthRef.parentElement
 
