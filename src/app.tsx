@@ -8,7 +8,7 @@ export default function App() {
 		<Router
 			root={(props) => (
 				<>
-					<div class="size-full overflow-auto">
+					<div class="h-screen w-screen overflow-clip">
 						<Suspense>{props.children}</Suspense>
 					</div>
 				</>
