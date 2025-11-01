@@ -9,7 +9,6 @@ import {
 } from "~/models/timespan";
 import { DATE_FNS_FORMATTER } from "~/shared/constants";
 
-const YEAR_MONTH_DAY_FORMATTER = "y M d";
 
 export function convertDateToDayOfWeek(date: Date): DayOfWeekSchema {
 	return v.parse(
@@ -23,7 +22,7 @@ export function convertCalendarMonthOnSelectDayDateDataToDate(
 ): Date {
 	return dateFns.parse(
 		`${data.year} ${data.month} ${data.day}`,
-		YEAR_MONTH_DAY_FORMATTER,
+		DATE_FNS_FORMATTER.YEAR_MONTH_DAY,
 		new Date(0),
 	);
 }
