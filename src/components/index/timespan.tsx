@@ -46,11 +46,11 @@ const SharedStore = createStore({
 
 const SharedContext = createContext(SharedStore);
 
-export default function MonthTimespanAndCalendarDisplay() {
+export default function MonthTimespanAndCalendarDisplay(props:{class?:string}) {
 	return (
 		<SharedContext.Provider value={SharedStore}>
 			{/* The scale here is a small workaround with the opacity messing up the Week headers */}
-			<div class="scale-[100.1%]">
+			<div class={`scale-[100.1%] overflow-auto ${props.class ?? ""}`}>
 				<CalendarAndTimespans />
 			</div>
 		</SharedContext.Provider>
@@ -62,7 +62,7 @@ function CalendarAndTimespans() {
 	const [displayedMonth, setDisplayedMonth]= createSignal<MonthOfYearSchema>(convertDateToMonthOfYear(store.selectedDay))
 
 	return (
-		<div class="grid grid-rows-2 gap-4 sm:grid-cols-2 sm:grid-rows-1">
+		<div class="grid grid-rows-2 gap-4 max-w-fit">
       <Calendar displayedMonth={displayedMonth()} setDisplayedMonth={setDisplayedMonth}  />
 
 			<TimespansForSelectedPeriod displayedMonth={displayedMonth()} />
@@ -202,7 +202,7 @@ function Calendar(props:{displayedMonth:MonthOfYearSchema, setDisplayedMonth:Set
 		<div class={CONTAINER_CLASS}>
 			<CalendarHeader />
 
-			<calendar-date class="cally size-76 min-h-fit">
+			<calendar-date class="cally size-[90vw] sm:size-80 min-h-fit">
 				<BaseButton class="btn-circle btn-primary btn-ghost" slot="previous">
 					<ChevronLeftIcon aria-label="Previous" class="size-4 fill-current" />
 				</BaseButton>
