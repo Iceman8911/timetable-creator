@@ -177,9 +177,9 @@ function Calendar() {
       const $previousMonthBtnToggle = $calendarDateRef?.querySelector("[slot=previous]")
 
       const signalSyncListener = () => {
-        setTimeout(()=>{const headingText = v.parse(MonthOfYearSchema, $monthHeadingDisplayText?.textContent)
+        waitTillEndOfTick(()=>{const headingText = v.parse(MonthOfYearSchema, $monthHeadingDisplayText?.textContent)
 
-        setDisplayedMonth(headingText)},1)
+        setDisplayedMonth(headingText)} )
       }
 
       $nextMonthBtnToggle?.addEventListener("click", signalSyncListener)
