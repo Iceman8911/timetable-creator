@@ -188,7 +188,8 @@ export class TimespanCollection {
 			| { type: "start"; start: Date }
 			| { type: "end"; end: Date }
 			| { type: "startAndEnd"; start: Date; end: Date }
-			| { type: "day"; day: DayOfWeekSchema },
+			| { type: "day"; day: DayOfWeekSchema }
+      | { type: "dayOfMonth"; day: `${number}`;  month:MonthOfYearSchema}
 	): IteratorObject<Timespan> {
 		switch (arg.type) {
 			case "id": {
@@ -214,6 +215,9 @@ export class TimespanCollection {
 			}
 			case "day": {
 				return this.values.filter((val) => val.dayOfWeek === arg.day)
+			}
+			case "dayOfMonth":{
+        return this.values.filter((val) => val.monthOfYear === arg.month && val.dayOfMonth === arg.day)
 			}
 		}
 	}

@@ -14,6 +14,7 @@ import {
 	onCleanup,
 	onMount,
 	runWithOwner,
+	Setter,
 	useContext,
 } from "solid-js";
 import { createStore, produce, type SetStoreFunction } from "solid-js/store";
@@ -29,6 +30,7 @@ import { MonthOfYearSchema, TimeString24HourSchema } from "~/models/timespan";
 import { gTimespanCollections } from "~/shared/variables";
 import {
 	convertCalendarMonthOnSelectDayDateDataToDate,
+	convertDateToDayOfMonth,
 	convertDateToDayOfWeek,
     convertDateToMonthOfYear,
 } from "~/utils/date-and-time";
@@ -56,18 +58,20 @@ export default function MonthTimespanAndCalendarDisplay() {
 }
 
 function CalendarAndTimespans() {
+  const [store] = useContext(SharedContext);
+	const [displayedMonth, setDisplayedMonth]= createSignal<MonthOfYearSchema>(convertDateToMonthOfYear(store.selectedDay))
+
 	return (
 		<div class="grid grid-rows-2 gap-4 sm:grid-cols-2 sm:grid-rows-1">
-			<Calendar />
+      <Calendar displayedMonth={displayedMonth()} setDisplayedMonth={setDisplayedMonth}  />
 
-			<TimespansForSelectedPeriod />
+			<TimespansForSelectedPeriod displayedMonth={displayedMonth()} />
 		</div>
 	);
 }
 
-function Calendar() {
-	const [store, setStore] = useContext(SharedContext);
-	const [displayedMonth, setDisplayedMonth]= createSignal<MonthOfYearSchema>(convertDateToMonthOfYear(store.selectedDay))
+function Calendar(props:{displayedMonth:MonthOfYearSchema, setDisplayedMonth:Setter<MonthOfYearSchema>}) {
+	const [_, setStore] = useContext(SharedContext);
 
 	function CalendarHeader() {
 		return (
@@ -142,7 +146,7 @@ function Calendar() {
 			gTimespanCollections.values
 				// Filter out only the days in the displayed month
 				.filter(
-					(timespan) => timespan.monthOfYear === displayedMonth(),
+					(timespan) => timespan.monthOfYear === props.displayedMonth,
 				)
 				// Return the days e.g 12, 22
 				.map((timespan) => timespan.dayOfMonth),
@@ -179,7 +183,7 @@ function Calendar() {
       const signalSyncListener = () => {
         waitTillEndOfTick(()=>{const headingText = v.parse(MonthOfYearSchema, $monthHeadingDisplayText?.textContent)
 
-        setDisplayedMonth(headingText)} )
+        props.setDisplayedMonth(headingText)} )
       }
 
       $nextMonthBtnToggle?.addEventListener("click", signalSyncListener)
@@ -225,7 +229,7 @@ function Calendar() {
 	);
 }
 
-function TimespansForSelectedPeriod() {
+function TimespansForSelectedPeriod( props:{displayedMonth:MonthOfYearSchema}) {
 	const [store, setStore] = useContext(SharedContext);
 
 	const modalId = getRandomUUID();
@@ -253,8 +257,9 @@ function TimespansForSelectedPeriod() {
 			<ul class={`list overflow-y-auto bg-base-300 ${CONTAINER_CLASS}`}>
 				<Index
 					each={[...store.timespans.getTimespans({
-						day: convertDateToDayOfWeek(store.selectedDay),
-						type: "day",
+						day: convertDateToDayOfMonth(store.selectedDay),
+						type: "dayOfMonth",
+						month:props.displayedMonth
 					})]}
 				>
 					{(val) => {

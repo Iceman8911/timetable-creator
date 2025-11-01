@@ -17,6 +17,10 @@ export function convertDateToDayOfWeek(date: Date): DayOfWeekSchema {
 	);
 }
 
+export function convertDateToDayOfMonth(date: Date): `${number}` {
+	return `${Number(dateFns.format(date, DATE_FNS_FORMATTER.DAY_OF_MONTH))}`
+}
+
 export function convertCalendarMonthOnSelectDayDateDataToDate(
 	data: CalenderMonthPropsSchema,
 ): Date {
