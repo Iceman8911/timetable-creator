@@ -164,17 +164,20 @@ function Calendar() {
 			<CalendarHeader />
 
 			<calendar-date class="cally size-76 min-h-fit">
-				<ChevronLeftIcon
-					aria-label="Previous"
-					class="size-4 fill-current"
-					slot="previous"
-				/>
-				<ChevronRightIcon
-					aria-label="Next"
-					class="size-4 fill-current"
-					slot="next"
-				/>
+				<BaseButton class="btn-circle btn-primary btn-ghost" slot="previous">
+					<ChevronLeftIcon aria-label="Previous" class="size-4 fill-current" />
+				</BaseButton>
+
+				<BaseButton class="btn-circle btn-primary btn-ghost" slot="next">
+					<ChevronRightIcon
+						aria-label="Next"
+						class="size-4 fill-current"
+						slot="next"
+					/>
+				</BaseButton>
+
 				<hr class="opacity-25" />
+
 				<calendar-month
 					onselectday={handleSetSelectedCalendarDay}
 					ref={autoToggleStatusIconsOnCalendarDays}
