@@ -253,10 +253,10 @@ function TimespansForSelectedPeriod() {
 		return (
 			<ul class={`list overflow-y-auto bg-base-300 ${CONTAINER_CLASS}`}>
 				<Index
-					each={store.timespans.getTimespans({
+					each={[...store.timespans.getTimespans({
 						day: convertDateToDayOfWeek(store.selectedDay),
 						type: "day",
-					})}
+					})]}
 				>
 					{(val) => {
 						return (

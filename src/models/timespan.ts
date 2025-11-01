@@ -7,6 +7,7 @@ import { DATE_FNS_FORMATTER, DAYS_OF_WEEK } from "~/shared/constants";
 import {
 	convert24HourStringToDate,
 	convertDateTo12HourString,
+    convertDateToMonthOfYear,
 } from "~/utils/date-and-time";
 import { getRandomUUID } from "~/utils/random";
 
@@ -143,10 +144,7 @@ class Timespan {
 	}
 
 	get monthOfYear(): MonthOfYearSchema {
-		return v.parse(
-			MonthOfYearSchema,
-			dateFns.format(this.start, MONTH_OF_YEAR_FORMATTER),
-		);
+		return convertDateToMonthOfYear(this.start);
 	}
 }
 
@@ -191,22 +189,20 @@ export class TimespanCollection {
 			| { type: "end"; end: Date }
 			| { type: "startAndEnd"; start: Date; end: Date }
 			| { type: "day"; day: DayOfWeekSchema },
-	): ReadonlyArray<Timespan> {
+	): IteratorObject<Timespan> {
 		switch (arg.type) {
 			case "id": {
 				const possibleTimespan = this._timespans.get(arg.id);
 
-				return possibleTimespan ? [possibleTimespan] : [];
+				return Iterator.from(possibleTimespan ? [possibleTimespan] : []);
 			}
 			case "start": {
 				return this.values
 					.filter((val) => val.start.getTime() === arg.start.getTime())
-					.toArray();
 			}
 			case "end": {
 				return this.values
 					.filter((val) => val.end.getTime() === arg.end.getTime())
-					.toArray();
 			}
 			case "startAndEnd": {
 				return this.values
@@ -215,10 +211,9 @@ export class TimespanCollection {
 							val.start.getTime() === arg.start.getTime() &&
 							val.end.getTime() === arg.end.getTime(),
 					)
-					.toArray();
 			}
 			case "day": {
-				return this.values.filter((val) => val.dayOfWeek === arg.day).toArray();
+				return this.values.filter((val) => val.dayOfWeek === arg.day)
 			}
 		}
 	}
