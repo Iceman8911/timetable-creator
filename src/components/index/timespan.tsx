@@ -88,7 +88,7 @@ function Calendar(props: {
 
 	function CalendarHeader() {
 		return (
-			<div class="flex items-center justify-between px-4 pt-2">
+			<h2 class="flex items-center justify-between px-4 pt-2">
 				Your Free Days{" "}
 				<OtherOptionsButton class="btn-ghost btn-sm" onClick={() => {}} />
 			</h2>
