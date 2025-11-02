@@ -1,7 +1,6 @@
 import * as dateFns from "date-fns";
 import ChevronLeftIcon from "lucide-solid/icons/chevron-left";
 import ChevronRightIcon from "lucide-solid/icons/chevron-right";
-import EllipsisIcon from "lucide-solid/icons/ellipsis";
 import PlusIcon from "lucide-solid/icons/plus";
 import {
 	createContext,
