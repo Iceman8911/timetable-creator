@@ -1,3 +1,4 @@
+import * as dateFns from "date-fns";
 import ChevronLeftIcon from "lucide-solid/icons/chevron-left";
 import ChevronRightIcon from "lucide-solid/icons/chevron-right";
 import EllipsisIcon from "lucide-solid/icons/ellipsis";
@@ -12,18 +13,14 @@ import {
 	onMount,
 	runWithOwner,
 	type Setter,
+	Show,
 	useContext,
 } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import * as v from "valibot";
-import { DATE_FNS_FORMATTER } from "~/shared/constants";
-import { getRandomUUID } from "~/utils/random";
-import { BaseButton, ErrorButton } from "../button";
-import { BaseModal, closeModal, showModal } from "../modal";
-import "cally";
-import * as dateFns from "date-fns";
 import { CalenderMonthOnSelectDayPropsSchema } from "~/models/cally";
 import { MonthOfYearSchema, TimeString24HourSchema } from "~/models/timespan";
+import { DATE_FNS_FORMATTER } from "~/shared/constants";
 import { gTimespanCollections } from "~/shared/variables";
 import {
 	convertCalendarMonthOnSelectDayDateDataToDate,
@@ -31,6 +28,9 @@ import {
 	convertDateToMonthOfYear,
 } from "~/utils/date-and-time";
 import { waitTillEndOfTick } from "~/utils/delay";
+import { getRandomUUID } from "~/utils/random";
+import { BaseButton, ErrorButton } from "../button";
+import { BaseModal, closeModal, showModal } from "../modal";
 
 const CONTAINER_CLASS =
 	"rounded-box border border-base-300 bg-base-200 shadow-lg";
@@ -78,6 +78,13 @@ function Calendar(props: {
 	setDisplayedMonth: Setter<MonthOfYearSchema>;
 }) {
 	const [_, setStore] = useContext(SharedContext);
+	const [shouldLoadCalendar, setShouldLoadCalendar] = createSignal(false);
+
+	onMount(async () => {
+		// Since the import is incompatible with ssr
+		await import("cally");
+		setShouldLoadCalendar(true);
+	});
 
 	function CalendarHeader() {
 		return (
@@ -213,29 +220,40 @@ function Calendar(props: {
 		<div class={CONTAINER_CLASS}>
 			<CalendarHeader />
 
-			<calendar-date class="cally size-[90vw] min-h-fit sm:size-80">
-				<BaseButton class="btn-circle btn-primary btn-ghost" slot="previous">
-					<ChevronLeftIcon aria-label="Previous" class="size-4 fill-current" />
-				</BaseButton>
+			{/* Wrapper to prevent layout shift while cally.js is loading */}
+			<div class="size-[90vw] sm:size-80">
+				<Show when={shouldLoadCalendar()}>
+					<calendar-date class="cally size-full min-h-fit">
+						<BaseButton
+							class="btn-circle btn-primary btn-ghost"
+							slot="previous"
+						>
+							<ChevronLeftIcon
+								aria-label="Previous"
+								class="size-4 fill-current"
+							/>
+						</BaseButton>
 
-				<BaseButton class="btn-circle btn-primary btn-ghost" slot="next">
-					<ChevronRightIcon
-						aria-label="Next"
-						class="size-4 fill-current"
-						slot="next"
-					/>
-				</BaseButton>
+						<BaseButton class="btn-circle btn-primary btn-ghost" slot="next">
+							<ChevronRightIcon
+								aria-label="Next"
+								class="size-4 fill-current"
+								slot="next"
+							/>
+						</BaseButton>
 
-				<hr class="opacity-25" />
+						<hr class="opacity-25" />
 
-				<calendar-month
-					onselectday={handleSetSelectedCalendarDay}
-					ref={(ref) => {
-						autoToggleStatusIconsOnCalendarDays(ref);
-						syncCalendarMonthWithSignal(ref);
-					}}
-				></calendar-month>
-			</calendar-date>
+						<calendar-month
+							onselectday={handleSetSelectedCalendarDay}
+							ref={(ref) => {
+								autoToggleStatusIconsOnCalendarDays(ref);
+								syncCalendarMonthWithSignal(ref);
+							}}
+						></calendar-month>
+					</calendar-date>
+				</Show>
+			</div>
 		</div>
 	);
 }
