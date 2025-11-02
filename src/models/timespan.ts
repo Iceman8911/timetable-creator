@@ -3,18 +3,17 @@ import { ReactiveMap } from "@solid-primitives/map";
 import * as dateFns from "date-fns";
 import { createMutable } from "solid-js/store";
 import * as v from "valibot";
-import { DATE_FNS_FORMATTER, DAYS_OF_WEEK } from "~/shared/constants";
+import { DATE_FNS_FORMATTER } from "~/shared/constants";
 import {
 	convert24HourStringToDate,
 	convertDateTo12HourString,
-    convertDateToMonthOfYear,
+	convertDateToMonthOfYear,
 } from "~/utils/date-and-time";
 import { getRandomUUID } from "~/utils/random";
 
 const {
 	DAY_OF_WEEK: DAY_OF_WEEK_FORMATTER,
 	DAY_OF_MONTH: DAY_OF_MONTH_FORMATTER,
-	MONTH_OF_YEAR: MONTH_OF_YEAR_FORMATTER,
 } = DATE_FNS_FORMATTER;
 
 export const TimeString12HourSchema = v.pipe(
@@ -189,7 +188,7 @@ export class TimespanCollection {
 			| { type: "end"; end: Date }
 			| { type: "startAndEnd"; start: Date; end: Date }
 			| { type: "day"; day: DayOfWeekSchema }
-      | { type: "dayOfMonth"; day: `${number}`;  month:MonthOfYearSchema}
+			| { type: "dayOfMonth"; day: `${number}`; month: MonthOfYearSchema },
 	): IteratorObject<Timespan> {
 		switch (arg.type) {
 			case "id": {
@@ -198,26 +197,29 @@ export class TimespanCollection {
 				return Iterator.from(possibleTimespan ? [possibleTimespan] : []);
 			}
 			case "start": {
-				return this.values
-					.filter((val) => val.start.getTime() === arg.start.getTime())
+				return this.values.filter(
+					(val) => val.start.getTime() === arg.start.getTime(),
+				);
 			}
 			case "end": {
-				return this.values
-					.filter((val) => val.end.getTime() === arg.end.getTime())
+				return this.values.filter(
+					(val) => val.end.getTime() === arg.end.getTime(),
+				);
 			}
 			case "startAndEnd": {
-				return this.values
-					.filter(
-						(val) =>
-							val.start.getTime() === arg.start.getTime() &&
-							val.end.getTime() === arg.end.getTime(),
-					)
+				return this.values.filter(
+					(val) =>
+						val.start.getTime() === arg.start.getTime() &&
+						val.end.getTime() === arg.end.getTime(),
+				);
 			}
 			case "day": {
-				return this.values.filter((val) => val.dayOfWeek === arg.day)
+				return this.values.filter((val) => val.dayOfWeek === arg.day);
 			}
-			case "dayOfMonth":{
-        return this.values.filter((val) => val.monthOfYear === arg.month && val.dayOfMonth === arg.day)
+			case "dayOfMonth": {
+				return this.values.filter(
+					(val) => val.monthOfYear === arg.month && val.dayOfMonth === arg.day,
+				);
 			}
 		}
 	}

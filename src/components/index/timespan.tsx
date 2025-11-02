@@ -1,25 +1,22 @@
 import ChevronLeftIcon from "lucide-solid/icons/chevron-left";
 import ChevronRightIcon from "lucide-solid/icons/chevron-right";
-import ClockIcon from "lucide-solid/icons/clock";
 import EllipsisIcon from "lucide-solid/icons/ellipsis";
 import PlusIcon from "lucide-solid/icons/plus";
 import {
 	createContext,
 	createEffect,
-	createMemo,
 	createSignal,
 	getOwner,
 	Index,
-	on,
 	onCleanup,
 	onMount,
 	runWithOwner,
-	Setter,
+	type Setter,
 	useContext,
 } from "solid-js";
-import { createStore, produce, type SetStoreFunction } from "solid-js/store";
+import { createStore, produce } from "solid-js/store";
 import * as v from "valibot";
-import { DATE_FNS_FORMATTER, DAYS_OF_WEEK } from "~/shared/constants";
+import { DATE_FNS_FORMATTER } from "~/shared/constants";
 import { getRandomUUID } from "~/utils/random";
 import { BaseButton, ErrorButton } from "../button";
 import { BaseModal, closeModal, showModal } from "../modal";
@@ -31,8 +28,7 @@ import { gTimespanCollections } from "~/shared/variables";
 import {
 	convertCalendarMonthOnSelectDayDateDataToDate,
 	convertDateToDayOfMonth,
-	convertDateToDayOfWeek,
-    convertDateToMonthOfYear,
+	convertDateToMonthOfYear,
 } from "~/utils/date-and-time";
 import { waitTillEndOfTick } from "~/utils/delay";
 
@@ -46,7 +42,9 @@ const SharedStore = createStore({
 
 const SharedContext = createContext(SharedStore);
 
-export default function MonthTimespanAndCalendarDisplay(props:{class?:string}) {
+export default function MonthTimespanAndCalendarDisplay(props: {
+	class?: string;
+}) {
 	return (
 		<SharedContext.Provider value={SharedStore}>
 			{/* The scale here is a small workaround with the opacity messing up the Week headers */}
@@ -58,19 +56,27 @@ export default function MonthTimespanAndCalendarDisplay(props:{class?:string}) {
 }
 
 function CalendarAndTimespans() {
-  const [store] = useContext(SharedContext);
-	const [displayedMonth, setDisplayedMonth]= createSignal<MonthOfYearSchema>(convertDateToMonthOfYear(store.selectedDay))
+	const [store] = useContext(SharedContext);
+	const [displayedMonth, setDisplayedMonth] = createSignal<MonthOfYearSchema>(
+		convertDateToMonthOfYear(store.selectedDay),
+	);
 
 	return (
-		<div class="grid grid-rows-2 gap-4 max-w-fit">
-      <Calendar displayedMonth={displayedMonth()} setDisplayedMonth={setDisplayedMonth}  />
+		<div class="grid max-w-fit grid-rows-2 gap-4">
+			<Calendar
+				displayedMonth={displayedMonth()}
+				setDisplayedMonth={setDisplayedMonth}
+			/>
 
 			<TimespansForSelectedPeriod displayedMonth={displayedMonth()} />
 		</div>
 	);
 }
 
-function Calendar(props:{displayedMonth:MonthOfYearSchema, setDisplayedMonth:Setter<MonthOfYearSchema>}) {
+function Calendar(props: {
+	displayedMonth: MonthOfYearSchema;
+	setDisplayedMonth: Setter<MonthOfYearSchema>;
+}) {
 	const [_, setStore] = useContext(SharedContext);
 
 	function CalendarHeader() {
@@ -98,31 +104,31 @@ function Calendar(props:{displayedMonth:MonthOfYearSchema, setDisplayedMonth:Set
 		);
 	};
 
-	const executeCallbackAfterShadowDomLoads = (callback: ()=>void)=>{
-	onMount(()=>{
-	// Get the owner so solid-js can cleanup the effect
-	const owner = getOwner();
+	const executeCallbackAfterShadowDomLoads = (callback: () => void) => {
+		onMount(() => {
+			// Get the owner so solid-js can cleanup the effect
+			const owner = getOwner();
 
-	// Wait a bit so the shadow root containing the calender buttons is initialized
-	waitTillEndOfTick(() => {
-		runWithOwner(owner, () => {
-			callback()
+			// Wait a bit so the shadow root containing the calender buttons is initialized
+			waitTillEndOfTick(() => {
+				runWithOwner(owner, () => {
+					callback();
+				});
+			});
 		});
-	} );
-	})
-	}
+	};
 
 	const autoToggleStatusIconsOnCalendarDays = (
 		$calendarMonthRef: HTMLElement,
 	) => {
-	executeCallbackAfterShadowDomLoads(()=>{
-	let $calendarDayBtns = new Set<HTMLElement>();
+		executeCallbackAfterShadowDomLoads(() => {
+			let $calendarDayBtns = new Set<HTMLElement>();
 
-	const statusIconClass = "calendarDayWithStatusIcon";
+			const statusIconClass = "calendarDayWithStatusIcon";
 
-	// Add status icon CSS directly to the shadow root
-	const style = document.createElement("style");
-	style.textContent = `
+			// Add status icon CSS directly to the shadow root
+			const style = document.createElement("style");
+			style.textContent = `
 		.${statusIconClass}::after {
 			content: '';
 			position: absolute;
@@ -134,75 +140,80 @@ function Calendar(props:{displayedMonth:MonthOfYearSchema, setDisplayedMonth:Set
 			border-radius: 50%;
 		}
 	`;
-	$calendarMonthRef.shadowRoot?.appendChild(style);
+			$calendarMonthRef.shadowRoot?.appendChild(style);
 
-	createEffect(() => {
-		// Undo the status icon changes to previous buttons
-		for (const btn of $calendarDayBtns) {
-			btn.classList.remove(statusIconClass);
-		}
+			createEffect(() => {
+				// Undo the status icon changes to previous buttons
+				for (const btn of $calendarDayBtns) {
+					btn.classList.remove(statusIconClass);
+				}
 
-		const daysInCurrentMonthWithTimespans = new Set<string>(
-			gTimespanCollections.values
-				// Filter out only the days in the displayed month
-				.filter(
-					(timespan) => timespan.monthOfYear === props.displayedMonth,
-				)
-				// Return the days e.g 12, 22
-				.map((timespan) => timespan.dayOfMonth),
-		);
+				const daysInCurrentMonthWithTimespans = new Set<string>(
+					gTimespanCollections.values
+						// Filter out only the days in the displayed month
+						.filter((timespan) => timespan.monthOfYear === props.displayedMonth)
+						// Return the days e.g 12, 22
+						.map((timespan) => timespan.dayOfMonth),
+				);
 
-		// Get the new set of calender buttons to append the status icon to
-		$calendarDayBtns = new Set(
-			Iterator.from(
-				$calendarMonthRef.shadowRoot?.querySelectorAll("button") ?? [],
-			).filter((btn) =>
-				daysInCurrentMonthWithTimespans.has(btn.textContent ?? ""),
-			),
-		);
+				// Get the new set of calender buttons to append the status icon to
+				$calendarDayBtns = new Set(
+					Iterator.from(
+						$calendarMonthRef.shadowRoot?.querySelectorAll("button") ?? [],
+					).filter((btn) =>
+						daysInCurrentMonthWithTimespans.has(btn.textContent ?? ""),
+					),
+				);
 
-		for (const btn of $calendarDayBtns) {
-			btn.style.position = "relative";
-			btn.classList.add(statusIconClass);
-		}
-	});
-	})
+				for (const btn of $calendarDayBtns) {
+					btn.style.position = "relative";
+					btn.classList.add(statusIconClass);
+				}
+			});
+		});
 	};
 
-  const syncCalendarMonthWithSignal = (
-    $calendarMonthRef: HTMLElement,
-  ) => {
-    executeCallbackAfterShadowDomLoads(()=>{
-      const $monthHeadingDisplayText = $calendarMonthRef.shadowRoot?.querySelector("[part=heading]")
+	const syncCalendarMonthWithSignal = ($calendarMonthRef: HTMLElement) => {
+		executeCallbackAfterShadowDomLoads(() => {
+			const $monthHeadingDisplayText =
+				$calendarMonthRef.shadowRoot?.querySelector("[part=heading]");
 
-      const $calendarDateRef = $calendarMonthRef.parentElement
+			const $calendarDateRef = $calendarMonthRef.parentElement;
 
-      const $nextMonthBtnToggle = $calendarDateRef?.querySelector("[slot=next]")
-      const $previousMonthBtnToggle = $calendarDateRef?.querySelector("[slot=previous]")
+			const $nextMonthBtnToggle =
+				$calendarDateRef?.querySelector("[slot=next]");
+			const $previousMonthBtnToggle =
+				$calendarDateRef?.querySelector("[slot=previous]");
 
-      const signalSyncListener = () => {
-        waitTillEndOfTick(()=>{const headingText = v.parse(MonthOfYearSchema, $monthHeadingDisplayText?.textContent)
+			const signalSyncListener = () => {
+				waitTillEndOfTick(() => {
+					const headingText = v.parse(
+						MonthOfYearSchema,
+						$monthHeadingDisplayText?.textContent,
+					);
 
-        props.setDisplayedMonth(headingText)} )
-      }
+					props.setDisplayedMonth(headingText);
+				});
+			};
 
-      $nextMonthBtnToggle?.addEventListener("click", signalSyncListener)
-      $previousMonthBtnToggle?.addEventListener("click", signalSyncListener)
+			$nextMonthBtnToggle?.addEventListener("click", signalSyncListener);
+			$previousMonthBtnToggle?.addEventListener("click", signalSyncListener);
 
-      onCleanup(()=>{
-        $nextMonthBtnToggle?.removeEventListener("click", signalSyncListener)
-        $previousMonthBtnToggle?.removeEventListener("click", signalSyncListener)
-
-      })
-    })
-
-  }
+			onCleanup(() => {
+				$nextMonthBtnToggle?.removeEventListener("click", signalSyncListener);
+				$previousMonthBtnToggle?.removeEventListener(
+					"click",
+					signalSyncListener,
+				);
+			});
+		});
+	};
 
 	return (
 		<div class={CONTAINER_CLASS}>
 			<CalendarHeader />
 
-			<calendar-date class="cally size-[90vw] sm:size-80 min-h-fit">
+			<calendar-date class="cally size-[90vw] min-h-fit sm:size-80">
 				<BaseButton class="btn-circle btn-primary btn-ghost" slot="previous">
 					<ChevronLeftIcon aria-label="Previous" class="size-4 fill-current" />
 				</BaseButton>
@@ -219,9 +230,9 @@ function Calendar(props:{displayedMonth:MonthOfYearSchema, setDisplayedMonth:Set
 
 				<calendar-month
 					onselectday={handleSetSelectedCalendarDay}
-					ref={ref=>{
-					autoToggleStatusIconsOnCalendarDays(ref)
-					syncCalendarMonthWithSignal(ref)
+					ref={(ref) => {
+						autoToggleStatusIconsOnCalendarDays(ref);
+						syncCalendarMonthWithSignal(ref);
 					}}
 				></calendar-month>
 			</calendar-date>
@@ -229,7 +240,9 @@ function Calendar(props:{displayedMonth:MonthOfYearSchema, setDisplayedMonth:Set
 	);
 }
 
-function TimespansForSelectedPeriod( props:{displayedMonth:MonthOfYearSchema}) {
+function TimespansForSelectedPeriod(props: {
+	displayedMonth: MonthOfYearSchema;
+}) {
 	const [store, setStore] = useContext(SharedContext);
 
 	const modalId = getRandomUUID();
@@ -256,11 +269,13 @@ function TimespansForSelectedPeriod( props:{displayedMonth:MonthOfYearSchema}) {
 		return (
 			<ul class={`list overflow-y-auto bg-base-300 ${CONTAINER_CLASS}`}>
 				<Index
-					each={[...store.timespans.getTimespans({
-						day: convertDateToDayOfMonth(store.selectedDay),
-						type: "dayOfMonth",
-						month:props.displayedMonth
-					})]}
+					each={[
+						...store.timespans.getTimespans({
+							day: convertDateToDayOfMonth(store.selectedDay),
+							month: props.displayedMonth,
+							type: "dayOfMonth",
+						}),
+					]}
 				>
 					{(val) => {
 						return (

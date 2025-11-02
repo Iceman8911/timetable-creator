@@ -9,7 +9,7 @@ export const DATE_FNS_FORMATTER = {
 	MONTH_OF_YEAR: "MMMM",
 	TWELVE_HOUR: "hh:mm a",
 	TWENTY_FOUR_HOUR: "HH:mm",
-	YEAR_MONTH_DAY : "y M d"
+	YEAR_MONTH_DAY: "y M d",
 } as const;
 
 export const DAYS_OF_WEEK = [

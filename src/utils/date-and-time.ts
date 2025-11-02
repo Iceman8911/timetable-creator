@@ -9,7 +9,6 @@ import {
 } from "~/models/timespan";
 import { DATE_FNS_FORMATTER } from "~/shared/constants";
 
-
 export function convertDateToDayOfWeek(date: Date): DayOfWeekSchema {
 	return v.parse(
 		DayOfWeekSchema,
@@ -18,7 +17,7 @@ export function convertDateToDayOfWeek(date: Date): DayOfWeekSchema {
 }
 
 export function convertDateToDayOfMonth(date: Date): `${number}` {
-	return `${Number(dateFns.format(date, DATE_FNS_FORMATTER.DAY_OF_MONTH))}`
+	return `${Number(dateFns.format(date, DATE_FNS_FORMATTER.DAY_OF_MONTH))}`;
 }
 
 export function convertCalendarMonthOnSelectDayDateDataToDate(
@@ -45,9 +44,9 @@ export function convert24HourStringToDate(
 	return dateFns.parse(str, DATE_FNS_FORMATTER.TWENTY_FOUR_HOUR, referenceDate);
 }
 
-export function convertDateToMonthOfYear(date: Date): MonthOfYearSchema{
-  return v.parse(
-			MonthOfYearSchema,
-			dateFns.format(date, DATE_FNS_FORMATTER.MONTH_OF_YEAR),
-		)
+export function convertDateToMonthOfYear(date: Date): MonthOfYearSchema {
+	return v.parse(
+		MonthOfYearSchema,
+		dateFns.format(date, DATE_FNS_FORMATTER.MONTH_OF_YEAR),
+	);
 }

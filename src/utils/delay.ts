@@ -2,6 +2,6 @@
  *
  * Only really useful for interacting with 3rd party dom libraries
  */
-export function waitTillEndOfTick(callback:()=>void){
-  setTimeout(callback,1)
+export function waitTillEndOfTick(callback: () => void) {
+	setTimeout(callback, 1);
 }
