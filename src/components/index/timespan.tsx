@@ -29,7 +29,7 @@ import {
 } from "~/utils/date-and-time";
 import { waitTillEndOfTick } from "~/utils/delay";
 import { getRandomUUID } from "~/utils/random";
-import { BaseButton, ErrorButton } from "../button";
+import { BaseButton, ErrorButton, OtherOptionsButton } from "../button";
 import { BaseModal, closeModal, showModal } from "../modal";
 
 const CONTAINER_CLASS =
@@ -90,10 +90,8 @@ function Calendar(props: {
 		return (
 			<div class="flex items-center justify-between px-4 pt-2">
 				Your Free Days{" "}
-				<BaseButton class="btn-ghost btn-circle btn-sm">
-					<EllipsisIcon />
-				</BaseButton>
-			</div>
+				<OtherOptionsButton class="btn-ghost btn-sm" onClick={() => {}} />
+			</h2>
 		);
 	}
 

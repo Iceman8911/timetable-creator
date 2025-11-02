@@ -1,3 +1,4 @@
+import EllipsisIcon from "lucide-solid/icons/ellipsis";
 import XIcon from "lucide-solid/icons/x";
 import type { ComponentProps } from "solid-js";
 
@@ -20,6 +21,20 @@ export function ErrorButton(props: { onClick: () => void; class?: string }) {
 			onClick={props.onClick}
 		>
 			<XIcon />
+		</BaseButton>
+	);
+}
+
+export function OtherOptionsButton(props: {
+	onClick: () => void;
+	class?: string;
+}) {
+	return (
+		<BaseButton
+			class={`btn-circle ${props.class ?? ""}`}
+			onClick={props.onClick}
+		>
+			<EllipsisIcon />
 		</BaseButton>
 	);
 }
