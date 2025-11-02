@@ -1,0 +1,136 @@
+import * as v from "valibot";
+import { NumberBetweenZeroAndOneInclusivelySchema } from "./shared";
+import type { DayOfWeekSchema } from "./timespan";
+
+export const ActivityPrioritySchema = v.union([
+	v.literal("lowest"),
+	v.literal("low"),
+	v.literal("normal"),
+	v.literal("high"),
+	v.literal("highest"),
+]);
+export type ActivityPrioritySchema = v.InferOutput<
+	typeof ActivityPrioritySchema
+>;
+
+export const ActivityTimeSchema = v.variant("type", [
+	v.object({
+		/** Time in raw milliseconds */
+		time: v.number(),
+		type: v.literal("time"),
+	}),
+	v.object({
+		/** Time as a ratio from 0 to 1 inclusively */
+		ratio: NumberBetweenZeroAndOneInclusivelySchema,
+		type: v.literal("ratio"),
+	}),
+]);
+export type ActivityTimeSchema = v.InferOutput<typeof ActivityTimeSchema>;
+
+export const ActivityFrequencySchema = v.union([
+	v.literal("once"),
+	v.literal("daily"),
+	v.literal("weekly"),
+	v.literal("biweekly"),
+	v.literal("monthly"),
+	// For flexible activities
+	v.literal("as-needed"),
+]);
+export type ActivityFrequencySchema = v.InferOutput<
+	typeof ActivityFrequencySchema
+>;
+
+export const TimeOfDaySchema = v.union([
+	v.literal("early-morning"), // 5-8 AM
+	v.literal("morning"), // 8-12 PM
+	v.literal("afternoon"), // 12-5 PM
+	v.literal("evening"), // 5-9 PM
+	v.literal("night"), // 9 PM-12 AM
+	v.literal("late-night"), // 12-5 AM
+	v.literal("any-time"),
+]);
+export type TimeOfDaySchema = v.InferOutput<typeof TimeOfDaySchema>;
+
+/** Anything the user wants to do in their leisurre time */
+type ActivityProps = {
+	/**
+	 *
+	 * @default "???"
+	 */
+	name: string;
+
+	/** Higher priority activities occur earlier with more time allocated.
+	 *
+	 * @default "normal"
+	 */
+	priority: ActivityPrioritySchema;
+
+	/** The minimum amount of time an activity *may* last.
+	 *
+	 * If this amount of time cannot reasonably be allocated and / or it is incompatible with the existing `maxTime` properties, it may be ignored.
+	 *
+	 * @default { time: 0, type: "time" }
+	 */
+	minTime: ActivityTimeSchema;
+
+	/** The maximum amount of time an activity *may* last.
+	 *
+	 * Has more priority that the `minTime` and `idealTime` properties if also present.
+	 *
+	 * @default { time: Infinity, type: "time" }
+	 */
+	maxTime: ActivityTimeSchema;
+
+	/** The ideal amount of time an activity *may* last.
+	 *
+	 * Has less priority than the `minTime` and `maxTime` properties if also present.
+	 *
+	 * @default { ratio: 1, type: "ratio" }
+	 */
+	idealTime: ActivityTimeSchema;
+
+	/** How often this activity should occur in the schedule.
+	 *
+	 * @default "weekly"
+	 *
+	 */
+	frequency: ActivityFrequencySchema;
+
+	/** Preferred days of the week for this activity. Empty array means any day.
+	 *
+	 * @default []
+	 */
+	preferredDays: DayOfWeekSchema[];
+
+	/** Preferred time of day for this activity.
+	 *
+	 * @default "any-time"
+	 */
+	preferredTimeOfDay: TimeOfDaySchema;
+
+	/** Whether this activity can be split into multiple smaller sessions.
+	 *
+	 * @default false
+	 */
+	isSplittable: boolean;
+
+	/** How flexible this activity is for rescheduling (between 0-1 inclusively. 0 = rigid, 1 = very flexible).
+	 *
+	 * Used by scheduling algorithm to determine which activities to move when conflicts arise.
+	 *
+	 * @default 0.5
+	 */
+	flexibility: NumberBetweenZeroAndOneInclusivelySchema;
+
+	/** Optional category for grouping and balancing different types of activities.
+	 *
+	 * @default ""
+	 */
+	category: string;
+};
+
+// /** Anything the user wants to do in their leisure time */
+// class Activity {
+// 	readonly name: string;
+// 	readonly priority: ActivityPrioritySchema;
+// }
