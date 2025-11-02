@@ -17,7 +17,7 @@ export function BaseButton(props: ComponentProps<"button">) {
 export function ErrorButton(props: { onClick: () => void; class?: string }) {
 	return (
 		<BaseButton
-			class={`btn-error ${props.class ?? ""}`}
+			class={`btn-error btn-circle ${props.class ?? ""}`}
 			onClick={props.onClick}
 		>
 			<XIcon />

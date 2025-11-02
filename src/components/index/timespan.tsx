@@ -301,7 +301,7 @@ function TimespansForSelectedPeriod(props: {
 								</div>
 
 								<ErrorButton
-									class="btn-circle btn-xs"
+									class="btn-xs"
 									onClick={() => handleDeleteTimespan(val().id)}
 								></ErrorButton>
 							</li>
