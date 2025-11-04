@@ -31,6 +31,7 @@ import {
 } from "~/utils/date-and-time";
 import { waitTillEndOfTick } from "~/utils/delay";
 import { getRandomUUID } from "~/utils/random";
+import { capitalizeString } from "~/utils/string";
 import { BaseButton, ErrorButton, OtherOptionsButton } from "../button";
 import { BaseModal, closeModal, showModal } from "../modal";
 
@@ -295,7 +296,7 @@ function TimespansForSelectedPeriod(props: {
 		return (
 			<h2 class="text-center text-sm">
 				Liesure Periods for{" "}
-				<strong class="text-info">
+				<strong class="text-primary">
 					{dateFns.format(store.selectedDay, DATE_FNS_FORMATTER.DAY_MONTH_YEAR)}
 				</strong>
 			</h2>
@@ -323,9 +324,13 @@ function TimespansForSelectedPeriod(props: {
 					{(val) => {
 						return (
 							<li class="list-row">
-								<div class="list-col-grow content-center text-info">
+								<div class="list-col-grow content-center whitespace-nowrap text-primary">
 									{val().timeSpanString}
 								</div>
+
+								<span class="scale-90 list-col-grow content-center whitespace-nowrap font-semibold text-info">
+									{capitalizeString(val().freq)}
+								</span>
 
 								<ErrorButton
 									class="btn-xs"
