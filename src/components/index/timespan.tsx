@@ -155,8 +155,8 @@ function Calendar() {
 					// No need to remove the custom data attribute since it'll be hidden anyway
 				}
 
-				const $daysInDisplayedCalendarMonth: IteratorObject<HTMLButtonElement> =
-					Iterator.from(
+				const $daysInDisplayedCalendarMonth: ReadonlyArray<HTMLButtonElement> =
+					Array.from(
 						$calendarMonthRef.shadowRoot?.querySelectorAll(
 							CALENDAR_MONTH_DAY_BTN_SELECTOR,
 						) ?? [],
@@ -169,13 +169,15 @@ function Calendar() {
 
 						if (!dayValue) return false;
 
-						const clonedDate = new Date(store.selectedDay);
-						clonedDate.setDate(Number(dayValue));
+						const dateFromDayValue = dateFns.setDate(
+							store.selectedDay,
+							Number(dayValue),
+						);
 
 						// Find all the timespans that can occur on the date we've created
 						const eligibleTimespanCount = Array.from(
 							store.timespans.getTimespans({
-								date: clonedDate,
+								date: dateFromDayValue,
 								type: "occursOn",
 							}),
 						).length;
