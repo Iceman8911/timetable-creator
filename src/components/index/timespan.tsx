@@ -61,21 +61,16 @@ export default function MonthTimespanAndCalendarDisplay(props: {
 }
 
 function CalendarAndTimespans() {
-	const [store] = useContext(SharedContext);
-	const displayedMonth = createMemo<MonthOfYearSchema>(() =>
-		convertDateToMonthOfYear(store.selectedDay),
-	);
-
 	return (
 		<div class="grid max-w-fit grid-rows-2 gap-4">
-			<Calendar displayedMonth={displayedMonth()} />
+			<Calendar />
 
-			<TimespansForSelectedPeriod displayedMonth={displayedMonth()} />
+			<TimespansForSelectedPeriod />
 		</div>
 	);
 }
 
-function Calendar(props: { displayedMonth: MonthOfYearSchema }) {
+function Calendar() {
 	const [store, setStore] = useContext(SharedContext);
 	const [shouldLoadCalendar, setShouldLoadCalendar] = createSignal(false);
 
@@ -287,9 +282,7 @@ function Calendar(props: { displayedMonth: MonthOfYearSchema }) {
 	);
 }
 
-function TimespansForSelectedPeriod(props: {
-	displayedMonth: MonthOfYearSchema;
-}) {
+function TimespansForSelectedPeriod() {
 	const [store, setStore] = useContext(SharedContext);
 
 	const modalId = getRandomUUID();
