@@ -129,27 +129,32 @@ function Calendar(props: { displayedMonth: MonthOfYearSchema }) {
 				[];
 
 			const statusIconClass = "calendarDayWithStatusIcon";
+			const timespanCountDataAttribute = "data-timespan-count";
 
 			// Add status icon CSS directly to the shadow root
 			const style = document.createElement("style");
-			style.textContent = `
-		.${statusIconClass}::after {
-			content: '';
-			position: absolute;
-			width: 0.5rem;
-			height: 0.5rem;
-			top: 0;
-			right: 0;
-			background-color: lightblue;
-			border-radius: 50%;
-		}
-	`;
+			style.textContent = `.${statusIconClass}::after {
+    		content: attr(${timespanCountDataAttribute});
+        position: absolute;
+        width: 1rem;
+        height: 1rem;
+        top: -0.25rem;
+        right: -0.25rem;
+        background-color: lightblue;
+        border-radius: 50%;
+        font-size: smaller;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+  		}`;
 			$calendarMonthRef.shadowRoot?.appendChild(style);
 
 			createEffect(() => {
 				// Undo the status icon changes to previous buttons
 				for (const btn of $daysInDisplayedCalendarMonthWithTimespans) {
 					btn.classList.remove(statusIconClass);
+
+					// No need to remove the custom data attribute since it'll be hidden anyway
 				}
 
 				const $daysInDisplayedCalendarMonth: IteratorObject<HTMLButtonElement> =
@@ -161,20 +166,29 @@ function Calendar(props: { displayedMonth: MonthOfYearSchema }) {
 
 				// Get the new set of calender buttons to append the status icon to
 				$daysInDisplayedCalendarMonthWithTimespans = Array.from(
-					$daysInDisplayedCalendarMonth.filter((day) => {
-						const dayValue = day.textContent;
+					$daysInDisplayedCalendarMonth.filter((dayBtn) => {
+						const dayValue = dayBtn.textContent;
 
 						if (!dayValue) return false;
 
 						const clonedDate = new Date(store.selectedDay);
 						clonedDate.setDate(Number(dayValue));
 
-						// Find a single timespan that can occur on the date we've created (for perf reasons)
-						const eligibleTimespan = store.timespans.values.find((timespan) =>
-							timespan.occursOn(clonedDate),
+						// Find all the timespans that can occur on the date we've created
+						const eligibleTimespanCount = Array.from(
+							store.timespans.getTimespans({
+								date: clonedDate,
+								type: "occursOn",
+							}),
+						).length;
+
+						// Set the count data attribute here since we have direct access to the count
+						dayBtn.setAttribute(
+							timespanCountDataAttribute,
+							`${eligibleTimespanCount}`,
 						);
 
-						return !!eligibleTimespan;
+						return !!eligibleTimespanCount;
 					}),
 				);
 
