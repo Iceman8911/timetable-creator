@@ -141,7 +141,9 @@ function Calendar(props: { displayedMonth: MonthOfYearSchema }) {
         height: 1rem;
         top: -0.25rem;
         right: -0.25rem;
-        background-color: lightblue;
+        color: var(--color-secondary-content);
+        background-color: var(--color-secondary);
+        opacity: 75%;
         border-radius: 50%;
         font-size: smaller;
         display: flex;
