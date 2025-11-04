@@ -18,9 +18,9 @@ import {
 import { createStore, produce } from "solid-js/store";
 import * as v from "valibot";
 import { CalenderMonthOnSelectDayPropsSchema } from "~/models/cally";
+import { OccurenceFrequencySchema } from "~/models/shared";
 import {
 	type MonthOfYearSchema,
-	OccurenceFrequencySchema,
 	TimeString24HourSchema,
 } from "~/models/timespan";
 import { DATE_FNS_FORMATTER } from "~/shared/constants";

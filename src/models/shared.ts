@@ -8,3 +8,16 @@ export const NumberBetweenZeroAndOneInclusivelySchema = v.pipe(
 export type NumberBetweenZeroAndOneInclusivelySchema = v.InferOutput<
 	typeof NumberBetweenZeroAndOneInclusivelySchema
 >;
+
+export const OccurenceFrequencySchema = v.union([
+	v.literal("once"),
+	v.literal("daily"),
+	v.literal("weekly"),
+	v.literal("monthly"),
+	v.literal("yearly"),
+	// // For flexible activities
+	// v.literal("as-needed"),
+]);
+export type OccurenceFrequencySchema = v.InferOutput<
+	typeof OccurenceFrequencySchema
+>;

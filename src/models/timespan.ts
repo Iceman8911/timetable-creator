@@ -9,6 +9,7 @@ import {
 	convertDateToMonthOfYear,
 } from "~/utils/date-and-time";
 import { getRandomUUID } from "~/utils/random";
+import type { OccurenceFrequencySchema } from "./shared";
 
 const {
 	DAY_OF_WEEK: DAY_OF_WEEK_FORMATTER,
@@ -80,19 +81,6 @@ export const MonthOfYearSchema = v.union([
 	v.literal("December"),
 ]);
 export type MonthOfYearSchema = v.InferOutput<typeof MonthOfYearSchema>;
-
-export const OccurenceFrequencySchema = v.union([
-	v.literal("once"),
-	v.literal("daily"),
-	v.literal("weekly"),
-	v.literal("monthly"),
-	v.literal("yearly"),
-	// // For flexible activities
-	// v.literal("as-needed"),
-]);
-export type OccurenceFrequencySchema = v.InferOutput<
-	typeof OccurenceFrequencySchema
->;
 
 export const TimespanTimeValueSchema = v.pipe(
 	v.number(),

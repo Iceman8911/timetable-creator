@@ -1,5 +1,8 @@
 import * as v from "valibot";
-import { NumberBetweenZeroAndOneInclusivelySchema } from "./shared";
+import {
+	NumberBetweenZeroAndOneInclusivelySchema,
+	type OccurenceFrequencySchema,
+} from "./shared";
 import type { DayOfWeekSchema } from "./timespan";
 
 export const ActivityPrioritySchema = v.union([
@@ -26,19 +29,6 @@ export const ActivityTimeSchema = v.variant("type", [
 	}),
 ]);
 export type ActivityTimeSchema = v.InferOutput<typeof ActivityTimeSchema>;
-
-export const ActivityFrequencySchema = v.union([
-	v.literal("once"),
-	v.literal("daily"),
-	v.literal("weekly"),
-	v.literal("biweekly"),
-	v.literal("monthly"),
-	// For flexible activities
-	v.literal("as-needed"),
-]);
-export type ActivityFrequencySchema = v.InferOutput<
-	typeof ActivityFrequencySchema
->;
 
 export const TimeOfDaySchema = v.union([
 	v.literal("early-morning"), // 5-8 AM
@@ -94,7 +84,7 @@ type ActivityProps = {
 	 * @default "weekly"
 	 *
 	 */
-	frequency: ActivityFrequencySchema;
+	frequency: OccurenceFrequencySchema;
 
 	/** Preferred days of the week for this activity. Empty array means any day.
 	 *
