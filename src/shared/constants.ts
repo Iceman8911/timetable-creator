@@ -5,6 +5,7 @@ export const DATE_FNS_FORMATTER = {
 	DAY_MONTH_YEAR: "eeee do MMMM, y",
 	DAY_OF_MONTH: "d",
 	DAY_OF_WEEK: "eeee",
+	DAY_OF_YEAR: "D",
 	MONTH_AND_DAY: "MMMM d",
 	MONTH_OF_YEAR: "MMMM",
 	TWELVE_HOUR: "hh:mm a",

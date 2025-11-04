@@ -20,6 +20,10 @@ export function convertDateToDayOfMonth(date: Date): `${number}` {
 	return `${Number(dateFns.format(date, DATE_FNS_FORMATTER.DAY_OF_MONTH))}`;
 }
 
+export function convertDateToDayOfYear(date: Date): `${number}` {
+	return `${Number(dateFns.format(date, DATE_FNS_FORMATTER.DAY_OF_YEAR))}`;
+}
+
 export function convertCalendarMonthOnSelectDayDateDataToDate(
 	data: CalenderMonthPropsSchema,
 ): Date {

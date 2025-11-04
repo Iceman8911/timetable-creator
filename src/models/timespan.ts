@@ -5,8 +5,7 @@ import { createMutable } from "solid-js/store";
 import * as v from "valibot";
 import { DATE_FNS_FORMATTER } from "~/shared/constants";
 import {
-	convert24HourStringToDate,
-	convertDateTo12HourString,
+	convertDateToDayOfWeek,
 	convertDateToMonthOfYear,
 } from "~/utils/date-and-time";
 import { getRandomUUID } from "~/utils/random";
@@ -15,6 +14,25 @@ const {
 	DAY_OF_WEEK: DAY_OF_WEEK_FORMATTER,
 	DAY_OF_MONTH: DAY_OF_MONTH_FORMATTER,
 } = DATE_FNS_FORMATTER;
+
+/** `00:00` */
+const MIN_TIMESPAN_TIME_VALUE = 0;
+/** 11:59 */
+const MIDPOINT_TIMESPAN_TIME_VALUE = 720;
+/** `23:59` */
+const MAX_TIMESPAN_TIME_VALUE = 1439;
+/**
+ *  Captures: [full match, hours, minutes, AM/PM]
+ *
+ * Example: "11:32 AM" → ["11:32 AM", "11", "32", "AM"]
+ */
+const TWELVE_HOUR_STRING_EXTRACTOR_REGEX = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i;
+/**
+ * Captures: [full match, hours, minutes]
+ *
+ * Example: "23:43" → ["23:43", "23", "43"]
+ */
+const TWENTY_FOUR_HOUR_STRING_EXTRACTOR_REGEX = /^(\d{1,2}):(\d{2})$/;
 
 export const TimeString12HourSchema = v.pipe(
 	v.string(),
@@ -63,6 +81,95 @@ export const MonthOfYearSchema = v.union([
 ]);
 export type MonthOfYearSchema = v.InferOutput<typeof MonthOfYearSchema>;
 
+export const OccurenceFrequencySchema = v.union([
+	v.literal("once"),
+	v.literal("daily"),
+	v.literal("weekly"),
+	v.literal("monthly"),
+	v.literal("yearly"),
+	// // For flexible activities
+	// v.literal("as-needed"),
+]);
+export type OccurenceFrequencySchema = v.InferOutput<
+	typeof OccurenceFrequencySchema
+>;
+
+export const TimespanTimeValueSchema = v.pipe(
+	v.number(),
+	v.toMinValue(MIN_TIMESPAN_TIME_VALUE),
+	v.toMaxValue(MAX_TIMESPAN_TIME_VALUE),
+	v.brand("timespanTimeValue"),
+);
+export type TimespanTimeValueSchema = v.InferOutput<
+	typeof TimespanTimeValueSchema
+>;
+
+function convert12HourStringToTimespanTimeValue(
+	twelveHourString: TimeString12HourSchema,
+): TimespanTimeValueSchema {
+	const [, hoursString = "0", minutesString = "0", amOrPm = "AM"] =
+		twelveHourString.match(TWELVE_HOUR_STRING_EXTRACTOR_REGEX) ?? [];
+
+	let hours = Number(hoursString);
+	const minutes = Number(minutesString);
+
+	// Handle 12-hour format edge cases
+	if (amOrPm === "AM") {
+		// 12:xx AM should be 0:xx (midnight hour)
+		if (hours === 12) {
+			hours = 0;
+		}
+	} else {
+		// 12:xx PM stays as 12:xx, other PM times add 12 hours
+		if (hours !== 12) {
+			hours += 12;
+		}
+	}
+
+	return v.parse(TimespanTimeValueSchema, hours * 60 + minutes);
+}
+
+function convert24HourStringToTimespanTimeValue(
+	twentyFourHourString: TimeString24HourSchema,
+): TimespanTimeValueSchema {
+	const [, hoursString = "0", minutesString = "0"] =
+		twentyFourHourString.match(TWENTY_FOUR_HOUR_STRING_EXTRACTOR_REGEX) ?? [];
+
+	return v.parse(
+		TimespanTimeValueSchema,
+		Number(hoursString) * 60 + Number(minutesString),
+	);
+}
+
+function padNumber(number: number): string {
+	return `${number}`.padStart(2, "0");
+}
+
+function convertTimespanTimeValueTo12HourString(
+	val: TimespanTimeValueSchema,
+): TimeString12HourSchema {
+	const rawHours = Math.floor(val / 60);
+	const minutes = val % 60;
+
+	const arePmHours = rawHours >= 12;
+
+	const processedHours = arePmHours ? rawHours - 12 : rawHours;
+
+	return v.parse(
+		TimeString12HourSchema,
+		`${processedHours === 0 ? 12 : padNumber(processedHours)}:${padNumber(minutes)} ${arePmHours ? "PM" : "AM"}`,
+	);
+}
+
+function convertTimespanTimeValueTo24HourString(
+	val: TimespanTimeValueSchema,
+): TimeString24HourSchema {
+	return v.parse(
+		TimeString24HourSchema,
+		`${padNumber(Math.floor(val / 60))}:${padNumber(val % 60)}`,
+	);
+}
+
 /** A period of time within the same day, e.g. From 9pm till 11pm.
  *
  * Uses 12-hour strings for consistency but can be initialized from 24-hour strings that time inputs produce.
@@ -70,60 +177,87 @@ export type MonthOfYearSchema = v.InferOutput<typeof MonthOfYearSchema>;
 class Timespan {
 	readonly id: string = getRandomUUID();
 
+	/** Used with `refDate` to determine how often this timespan will occur. */
+	readonly freq: OccurenceFrequencySchema;
+
+	/** The reference date for the timespan.
+	 *
+	 * Used with `freq` to determine what day this timespan will occur.
+	 *
+	 * Usually the date the timespan with.
+	 */
+	readonly refDate: Date;
+
 	/** When the timespan starts */
-	readonly start: Date;
+	readonly start: TimespanTimeValueSchema;
 
 	/** When the timespan ends */
-	readonly end: Date;
+	readonly end: TimespanTimeValueSchema;
 
 	constructor(
-		arg:
-			| { type: "date"; start: Date; end: Date }
+		arg: (
 			| {
-					type: "24hrTime";
-					startTime: TimeString24HourSchema;
-					endTime: TimeString24HourSchema;
-					refDate: Date;
-			  },
+					type: "number";
+					start: TimespanTimeValueSchema;
+					end: TimespanTimeValueSchema;
+			  }
+			| {
+					type: "12hr";
+					start: TimeString12HourSchema;
+					end: TimeString12HourSchema;
+			  }
+			| {
+					type: "24hr";
+					start: TimeString24HourSchema;
+					end: TimeString24HourSchema;
+			  }
+		) & {
+			refDate: Date;
+			freq: OccurenceFrequencySchema;
+		},
 	) {
 		switch (arg.type) {
-			case "date": {
-				this.start = arg.start;
-				this.end = arg.end;
+			case "12hr": {
+				this.start = convert12HourStringToTimespanTimeValue(arg.start);
+				this.end = convert12HourStringToTimespanTimeValue(arg.end);
+
 				break;
 			}
 
-			case "24hrTime": {
-				this.start = convert24HourStringToDate(arg.startTime, arg.refDate);
-				this.end = convert24HourStringToDate(arg.endTime, arg.refDate);
+			case "24hr": {
+				this.start = convert24HourStringToTimespanTimeValue(arg.start);
+				this.end = convert24HourStringToTimespanTimeValue(arg.end);
+
+				break;
+			}
+
+			case "number": {
+				this.start = arg.start;
+				this.end = arg.end;
+
 				break;
 			}
 		}
 
+		this.refDate = arg.refDate;
+		this.freq = arg.freq;
+
 		return createMutable(this);
 	}
 
-	private get _startInMilliseconds(): number {
-		return this.start.getTime();
-	}
-
-	private get _endInMilliseconds(): number {
-		return this.end.getTime();
-	}
-
-	/** In milliseconds */
-	get timespan(): number {
-		return this._endInMilliseconds - this._startInMilliseconds;
+	/** In minutes */
+	get duration(): number {
+		return this.end - this.start;
 	}
 
 	/** @example "11:04 AM" */
 	get startTimeString(): TimeString12HourSchema {
-		return convertDateTo12HourString(this.start);
+		return convertTimespanTimeValueTo12HourString(this.start);
 	}
 
 	/** @example "4:32 PM" */
 	get endTimeString(): TimeString12HourSchema {
-		return convertDateTo12HourString(this.end);
+		return convertTimespanTimeValueTo12HourString(this.end);
 	}
 
 	/** @example "11:04 AM - 4:32 PM" */
@@ -143,7 +277,54 @@ class Timespan {
 	}
 
 	get monthOfYear(): MonthOfYearSchema {
-		return convertDateToMonthOfYear(this.start);
+		return convertDateToMonthOfYear(this.refDate);
+	}
+
+	/** Determines if the timespan is eligible to occur on a given day */
+	occursOn(date: Date): boolean {
+		switch (this.freq) {
+			// Only occurs on the day it was created
+			case "once": {
+				return dateFns.isSameDay(this.refDate, date);
+			}
+
+			// Occurs everyday
+			case "daily": {
+				return true;
+			}
+
+			// occurs on the same day, every week
+			case "weekly": {
+				return (
+					convertDateToDayOfWeek(this.refDate) === convertDateToDayOfWeek(date)
+				);
+			}
+
+			// occurs on the same day, every month
+			case "monthly": {
+				const refDay = this.refDate.getDate();
+				const targetDate = dateFns.setDate(date, refDay);
+
+				// Check if setting the reference day creates a valid date in the target month
+				// If not, date-fns will automatically adjust to the last valid day
+				return dateFns.isSameDay(targetDate, date);
+			}
+
+			// occurs on the same day, every year
+			case "yearly": {
+				const refMonth = this.refDate.getMonth();
+				const refDay = this.refDate.getDate();
+
+				// Handle Feb 29 on non-leap years
+				if (refMonth === 1 && refDay === 29 && !dateFns.isLeapYear(date)) {
+					return date.getMonth() === 1 && date.getDate() === 28;
+				}
+
+				return date.getMonth() === refMonth && date.getDate() === refDay;
+			}
+		}
+
+		return false;
 	}
 }
 
@@ -184,11 +365,17 @@ export class TimespanCollection {
 	getTimespans(
 		arg:
 			| { type: "id"; id: string }
-			| { type: "start"; start: Date }
-			| { type: "end"; end: Date }
-			| { type: "startAndEnd"; start: Date; end: Date }
-			| { type: "day"; day: DayOfWeekSchema }
-			| { type: "dayOfMonth"; day: `${number}`; month: MonthOfYearSchema },
+			| ({ type: "12hour" } & (
+					| { start: TimeString12HourSchema }
+					| { end: TimeString12HourSchema }
+					| { start: TimeString12HourSchema; end: TimeString12HourSchema }
+			  ))
+			| ({ type: "24hour" } & (
+					| { start: TimeString24HourSchema }
+					| { end: TimeString24HourSchema }
+					| { start: TimeString24HourSchema; end: TimeString24HourSchema }
+			  ))
+			| { type: "occursOn"; date: Date },
 	): IteratorObject<Timespan> {
 		switch (arg.type) {
 			case "id": {
@@ -196,30 +383,37 @@ export class TimespanCollection {
 
 				return Iterator.from(possibleTimespan ? [possibleTimespan] : []);
 			}
-			case "start": {
-				return this.values.filter(
-					(val) => val.start.getTime() === arg.start.getTime(),
-				);
-			}
-			case "end": {
-				return this.values.filter(
-					(val) => val.end.getTime() === arg.end.getTime(),
-				);
-			}
-			case "startAndEnd": {
+			case "12hour": {
+				const startTime = "start" in arg ? arg.start : null;
+				const endTime = "end" in arg ? arg.end : null;
+
 				return this.values.filter(
 					(val) =>
-						val.start.getTime() === arg.start.getTime() &&
-						val.end.getTime() === arg.end.getTime(),
+						(startTime != null
+							? val.start === convert12HourStringToTimespanTimeValue(startTime)
+							: true) &&
+						(endTime != null
+							? val.end === convert12HourStringToTimespanTimeValue(endTime)
+							: true),
 				);
 			}
-			case "day": {
-				return this.values.filter((val) => val.dayOfWeek === arg.day);
-			}
-			case "dayOfMonth": {
+			case "24hour": {
+				const startTime = "start" in arg ? arg.start : null;
+				const endTime = "end" in arg ? arg.end : null;
+
 				return this.values.filter(
-					(val) => val.monthOfYear === arg.month && val.dayOfMonth === arg.day,
+					(val) =>
+						(startTime != null
+							? val.start === convert24HourStringToTimespanTimeValue(startTime)
+							: true) &&
+						(endTime != null
+							? val.end === convert24HourStringToTimespanTimeValue(endTime)
+							: true),
 				);
+			}
+
+			case "occursOn": {
+				return this.values.filter((val) => val.occursOn(arg.date));
 			}
 		}
 	}

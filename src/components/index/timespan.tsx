@@ -5,25 +5,28 @@ import PlusIcon from "lucide-solid/icons/plus";
 import {
 	createContext,
 	createEffect,
+	createMemo,
 	createSignal,
 	getOwner,
 	Index,
 	onCleanup,
 	onMount,
 	runWithOwner,
-	type Setter,
 	Show,
 	useContext,
 } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import * as v from "valibot";
 import { CalenderMonthOnSelectDayPropsSchema } from "~/models/cally";
-import { MonthOfYearSchema, TimeString24HourSchema } from "~/models/timespan";
+import {
+	type MonthOfYearSchema,
+	OccurenceFrequencySchema,
+	TimeString24HourSchema,
+} from "~/models/timespan";
 import { DATE_FNS_FORMATTER } from "~/shared/constants";
 import { gTimespanCollections } from "~/shared/variables";
 import {
 	convertCalendarMonthOnSelectDayDateDataToDate,
-	convertDateToDayOfMonth,
 	convertDateToMonthOfYear,
 } from "~/utils/date-and-time";
 import { waitTillEndOfTick } from "~/utils/delay";
@@ -33,6 +36,8 @@ import { BaseModal, closeModal, showModal } from "../modal";
 
 const CONTAINER_CLASS =
 	"rounded-box border border-base-300 bg-base-200 shadow-lg";
+/** Use this on the shadow root of the calendar month element */
+const CALENDAR_MONTH_DAY_BTN_SELECTOR = "button[part~=day]";
 
 const SharedStore = createStore({
 	selectedDay: new Date(),
@@ -56,27 +61,21 @@ export default function MonthTimespanAndCalendarDisplay(props: {
 
 function CalendarAndTimespans() {
 	const [store] = useContext(SharedContext);
-	const [displayedMonth, setDisplayedMonth] = createSignal<MonthOfYearSchema>(
+	const displayedMonth = createMemo<MonthOfYearSchema>(() =>
 		convertDateToMonthOfYear(store.selectedDay),
 	);
 
 	return (
 		<div class="grid max-w-fit grid-rows-2 gap-4">
-			<Calendar
-				displayedMonth={displayedMonth()}
-				setDisplayedMonth={setDisplayedMonth}
-			/>
+			<Calendar displayedMonth={displayedMonth()} />
 
 			<TimespansForSelectedPeriod displayedMonth={displayedMonth()} />
 		</div>
 	);
 }
 
-function Calendar(props: {
-	displayedMonth: MonthOfYearSchema;
-	setDisplayedMonth: Setter<MonthOfYearSchema>;
-}) {
-	const [_, setStore] = useContext(SharedContext);
+function Calendar(props: { displayedMonth: MonthOfYearSchema }) {
+	const [store, setStore] = useContext(SharedContext);
 	const [shouldLoadCalendar, setShouldLoadCalendar] = createSignal(false);
 
 	onMount(async () => {
@@ -126,7 +125,8 @@ function Calendar(props: {
 		$calendarMonthRef: HTMLElement,
 	) => {
 		executeCallbackAfterShadowDomLoads(() => {
-			let $calendarDayBtns = new Set<HTMLElement>();
+			let $daysInDisplayedCalendarMonthWithTimespans: ReadonlyArray<HTMLButtonElement> =
+				[];
 
 			const statusIconClass = "calendarDayWithStatusIcon";
 
@@ -148,28 +148,37 @@ function Calendar(props: {
 
 			createEffect(() => {
 				// Undo the status icon changes to previous buttons
-				for (const btn of $calendarDayBtns) {
+				for (const btn of $daysInDisplayedCalendarMonthWithTimespans) {
 					btn.classList.remove(statusIconClass);
 				}
 
-				const daysInCurrentMonthWithTimespans = new Set<string>(
-					gTimespanCollections.values
-						// Filter out only the days in the displayed month
-						.filter((timespan) => timespan.monthOfYear === props.displayedMonth)
-						// Return the days e.g 12, 22
-						.map((timespan) => timespan.dayOfMonth),
-				);
+				const $daysInDisplayedCalendarMonth: IteratorObject<HTMLButtonElement> =
+					Iterator.from(
+						$calendarMonthRef.shadowRoot?.querySelectorAll(
+							CALENDAR_MONTH_DAY_BTN_SELECTOR,
+						) ?? [],
+					);
 
 				// Get the new set of calender buttons to append the status icon to
-				$calendarDayBtns = new Set(
-					Iterator.from(
-						$calendarMonthRef.shadowRoot?.querySelectorAll("button") ?? [],
-					).filter((btn) =>
-						daysInCurrentMonthWithTimespans.has(btn.textContent ?? ""),
-					),
+				$daysInDisplayedCalendarMonthWithTimespans = Array.from(
+					$daysInDisplayedCalendarMonth.filter((day) => {
+						const dayValue = day.textContent;
+
+						if (!dayValue) return false;
+
+						const clonedDate = new Date(store.selectedDay);
+						clonedDate.setDate(Number(dayValue));
+
+						// Find a single timespan that can occur on the date we've created (for perf reasons)
+						const eligibleTimespan = store.timespans.values.find((timespan) =>
+							timespan.occursOn(clonedDate),
+						);
+
+						return !!eligibleTimespan;
+					}),
 				);
 
-				for (const btn of $calendarDayBtns) {
+				for (const btn of $daysInDisplayedCalendarMonthWithTimespans) {
 					btn.style.position = "relative";
 					btn.classList.add(statusIconClass);
 				}
@@ -179,9 +188,6 @@ function Calendar(props: {
 
 	const syncCalendarMonthWithSignal = ($calendarMonthRef: HTMLElement) => {
 		executeCallbackAfterShadowDomLoads(() => {
-			const $monthHeadingDisplayText =
-				$calendarMonthRef.shadowRoot?.querySelector("[part=heading]");
-
 			const $calendarDateRef = $calendarMonthRef.parentElement;
 
 			const $nextMonthBtnToggle =
@@ -189,25 +195,34 @@ function Calendar(props: {
 			const $previousMonthBtnToggle =
 				$calendarDateRef?.querySelector("[slot=previous]");
 
-			const signalSyncListener = () => {
+			const signalSyncListenerWhenNavigatingToANewMonth = () => {
 				waitTillEndOfTick(() => {
-					const headingText = v.parse(
-						MonthOfYearSchema,
-						$monthHeadingDisplayText?.textContent,
-					);
-
-					props.setDisplayedMonth(headingText);
+					// Click the first calenday day button element so the `selectedDay` prop of the store will be synced
+					(
+						$calendarMonthRef.shadowRoot?.querySelector(
+							CALENDAR_MONTH_DAY_BTN_SELECTOR,
+						) as HTMLButtonElement | undefined
+					)?.click();
 				});
 			};
 
-			$nextMonthBtnToggle?.addEventListener("click", signalSyncListener);
-			$previousMonthBtnToggle?.addEventListener("click", signalSyncListener);
+			$nextMonthBtnToggle?.addEventListener(
+				"click",
+				signalSyncListenerWhenNavigatingToANewMonth,
+			);
+			$previousMonthBtnToggle?.addEventListener(
+				"click",
+				signalSyncListenerWhenNavigatingToANewMonth,
+			);
 
 			onCleanup(() => {
-				$nextMonthBtnToggle?.removeEventListener("click", signalSyncListener);
+				$nextMonthBtnToggle?.removeEventListener(
+					"click",
+					signalSyncListenerWhenNavigatingToANewMonth,
+				);
 				$previousMonthBtnToggle?.removeEventListener(
 					"click",
-					signalSyncListener,
+					signalSyncListenerWhenNavigatingToANewMonth,
 				);
 			});
 		});
@@ -218,7 +233,7 @@ function Calendar(props: {
 			<CalendarHeader />
 
 			{/* Wrapper to prevent layout shift while cally.js is loading */}
-			<div class="size-[90vw] sm:size-80">
+			<div class="size-[90vw] min-h-fit sm:size-80">
 				<Show when={shouldLoadCalendar()}>
 					<calendar-date class="cally size-full min-h-fit">
 						<BaseButton
@@ -286,9 +301,8 @@ function TimespansForSelectedPeriod(props: {
 				<Index
 					each={[
 						...store.timespans.getTimespans({
-							day: convertDateToDayOfMonth(store.selectedDay),
-							month: props.displayedMonth,
-							type: "dayOfMonth",
+							date: store.selectedDay,
+							type: "occursOn",
 						}),
 					]}
 				>
@@ -338,35 +352,51 @@ function CreateTimespanDialog(props: {
 	modalId: string;
 	set: (typeof SharedStore)[1];
 }) {
-	type StartAndEndData = {
+	type FormData = {
 		start: TimeString24HourSchema;
 		end: TimeString24HourSchema;
+		freq: OccurenceFrequencySchema;
 	};
 
-	const [startAndEndData, setStartAndEndData] = createStore<StartAndEndData>({
+	const availableFrequencies = [
+		"once",
+		"daily",
+		"weekly",
+		"monthly",
+		"yearly",
+	] as const satisfies OccurenceFrequencySchema[];
+
+	const [formData, setFormData] = createStore<FormData>({
 		end: "23:59",
+		freq: "once",
 		start: "00:00",
 	});
 
 	let $startTimeInput!: HTMLInputElement;
 	let $endTimeInput!: HTMLInputElement;
 
-	const handleSetStartAndEndDataFromInput = (
-		{ target: { value } }: InputEvent & { target: HTMLInputElement },
-		prop: keyof StartAndEndData,
+	const handleSetFormDataFromInput = (
+		{
+			target: { value },
+		}: InputEvent & { target: HTMLInputElement | HTMLSelectElement },
+		prop: keyof FormData,
 	) => {
 		/** Reset the custom validity */
 		$startTimeInput.setCustomValidity("");
 		$endTimeInput.setCustomValidity("");
 
-		setStartAndEndData(
+		setFormData(
 			produce((s) => {
-				s[prop] = v.parse(TimeString24HourSchema, value);
+				//@ts-expect-error This is accurate
+				s[prop] = v.parse(
+					prop !== "freq" ? TimeString24HourSchema : OccurenceFrequencySchema,
+					value,
+				);
 			}),
 		);
 
 		// Ensure the ending time cannot be earlier than the starting time
-		if (startAndEndData.end < startAndEndData.start) {
+		if (formData.end < formData.start) {
 			const VALIDATION_ERROR_STRING =
 				"The timespan cannot end earlier than it started.";
 
@@ -387,10 +417,11 @@ function CreateTimespanDialog(props: {
 		props.set(
 			produce((s) => {
 				s.timespans.addTimespan({
-					endTime: startAndEndData.end,
+					end: formData.end,
+					freq: formData.freq,
 					refDate: s.selectedDay,
-					startTime: startAndEndData.start,
-					type: "24hrTime",
+					start: formData.start,
+					type: "24hr",
 				});
 			}),
 		);
@@ -410,18 +441,18 @@ function CreateTimespanDialog(props: {
 	return (
 		<BaseModal modalId={props.modalId}>
 			<form
-				class="grid grid-rows-[1fr_1fr_3rem] gap-x-4 gap-y-2 rounded-box border border-base-300 bg-base-200 p-4 *:self-center"
+				class="grid grid-rows-[1fr_1fr_1fr_3rem] gap-x-4 gap-y-2 rounded-box border border-base-300 bg-base-200 p-4 *:self-center"
 				onSubmit={handleCreateTimespan}
 			>
 				<fieldset class="fieldset">
 					<legend class="fieldset-legend">Starts today by:</legend>
 					<input
 						class="input w-full"
-						onInput={(e) => handleSetStartAndEndDataFromInput(e, "start")}
+						onInput={(e) => handleSetFormDataFromInput(e, "start")}
 						ref={$startTimeInput}
 						required
 						type="time"
-						value={startAndEndData.start}
+						value={formData.start}
 					/>
 				</fieldset>
 
@@ -429,12 +460,38 @@ function CreateTimespanDialog(props: {
 					<legend class="fieldset-legend">Ends by:</legend>
 					<input
 						class="input w-full"
-						onInput={(e) => handleSetStartAndEndDataFromInput(e, "end")}
+						onInput={(e) => handleSetFormDataFromInput(e, "end")}
 						ref={$endTimeInput}
 						required
 						type="time"
-						value={startAndEndData.end}
+						value={formData.end}
 					/>
+				</fieldset>
+
+				<fieldset class="fieldset">
+					<legend class="fieldset-legend">Frequency:</legend>
+					<select
+						class="select w-full"
+						onInput={(e) => handleSetFormDataFromInput(e, "freq")}
+						required
+						value={formData.freq}
+					>
+						<option selected value={availableFrequencies[0]}>
+							Once
+						</option>
+						<option selected value={availableFrequencies[1]}>
+							Daily
+						</option>
+						<option selected value={availableFrequencies[2]}>
+							Weekly
+						</option>
+						<option selected value={availableFrequencies[3]}>
+							Monthly
+						</option>
+						<option selected value={availableFrequencies[4]}>
+							Yearly
+						</option>
+					</select>
 				</fieldset>
 
 				<CreateTimespanButton />
