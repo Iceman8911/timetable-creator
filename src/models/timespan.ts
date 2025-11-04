@@ -314,6 +314,99 @@ class Timespan {
 
 		return false;
 	}
+
+	/** Determines if the timespan will occur on the days within the given period inclusively */
+	occursWithin(start: Date, end: Date): boolean {
+		// Early exit for invalid ranges
+		if (dateFns.isAfter(start, end)) return false;
+
+		switch (this.freq) {
+			case "once": {
+				// Just check if refDate is within the range
+				return dateFns.isWithinInterval(this.refDate, { end, start });
+			}
+
+			case "daily": {
+				return true;
+			}
+
+			case "weekly": {
+				// Check if any week in the range contains our target day
+				const refDayOfWeek = this.refDate.getDay();
+
+				// Find the first occurrence of our target day within the range
+				let checkDate = start;
+				while (
+					checkDate.getDay() !== refDayOfWeek &&
+					dateFns.isBefore(checkDate, end)
+				) {
+					checkDate = dateFns.addDays(checkDate, 1);
+				}
+
+				// If we found our day within the range, it occurs
+				return (
+					checkDate.getDay() === refDayOfWeek &&
+					!dateFns.isAfter(checkDate, end)
+				);
+			}
+
+			case "monthly": {
+				// Iterate through months instead of days
+				const refDay = this.refDate.getDate();
+				let checkDate = dateFns.startOfMonth(start);
+
+				while (!dateFns.isAfter(checkDate, end)) {
+					const targetDate = dateFns.setDate(checkDate, refDay);
+
+					if (
+						dateFns.isWithinInterval(targetDate, { end, start }) &&
+						dateFns.isSameDay(targetDate, dateFns.setDate(checkDate, refDay))
+					) {
+						return true;
+					}
+
+					checkDate = dateFns.addMonths(checkDate, 1);
+				}
+
+				return false;
+			}
+
+			case "yearly": {
+				// Iterate through years instead of days
+				const refMonth = this.refDate.getMonth();
+				const refDay = this.refDate.getDate();
+				let checkYear = start.getFullYear();
+				const endYear = end.getFullYear();
+
+				while (checkYear <= endYear) {
+					let targetDate = new Date(checkYear, refMonth, refDay);
+
+					// Handle Feb 29 on non-leap years
+					if (
+						refMonth === 1 &&
+						refDay === 29 &&
+						!dateFns.isLeapYear(targetDate)
+					) {
+						targetDate = new Date(checkYear, 1, 28);
+					}
+
+					if (dateFns.isWithinInterval(targetDate, { end, start })) {
+						return true;
+					}
+
+					checkYear++;
+				}
+
+				return false;
+			}
+
+			default: {
+				return dateFns
+					.eachDayOfInterval({ end, start })
+					.some((date) => this.occursOn(date));
+			}
+		}
+	}
 }
 
 /** An optimized (?) collection of timespans */
@@ -352,7 +445,10 @@ export class TimespanCollection {
 
 	getTimespans(
 		arg:
-			| { type: "id"; id: string }
+			| {
+					type: "id";
+					id: string;
+			  }
 			| ({ type: "12hour" } & (
 					| { start: TimeString12HourSchema }
 					| { end: TimeString12HourSchema }
@@ -363,7 +459,16 @@ export class TimespanCollection {
 					| { end: TimeString24HourSchema }
 					| { start: TimeString24HourSchema; end: TimeString24HourSchema }
 			  ))
-			| { type: "occursOn"; date: Date },
+			| { type: "occursOn"; date: Date }
+			| {
+					/** Returns all possible timespans within the given date range.
+					 *
+					 * TODO: Add support for specifying time periods instead of deafulting to including the entire day (?)
+					 */
+					type: "range";
+					start: Date;
+					end: Date;
+			  },
 	): IteratorObject<Timespan> {
 		switch (arg.type) {
 			case "id": {
@@ -402,6 +507,12 @@ export class TimespanCollection {
 
 			case "occursOn": {
 				return this.values.filter((val) => val.occursOn(arg.date));
+			}
+
+			case "range": {
+				return this.values.filter((val) =>
+					val.occursWithin(arg.start, arg.end),
+				);
 			}
 		}
 	}
