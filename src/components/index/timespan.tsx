@@ -19,16 +19,10 @@ import { createStore, produce } from "solid-js/store";
 import * as v from "valibot";
 import { CalenderMonthOnSelectDayPropsSchema } from "~/models/cally";
 import { OccurenceFrequencySchema } from "~/models/shared";
-import {
-	type MonthOfYearSchema,
-	TimeString24HourSchema,
-} from "~/models/timespan";
+import { TimeString24HourSchema } from "~/models/timespan";
 import { DATE_FNS_FORMATTER } from "~/shared/constants";
 import { gTimespanCollections } from "~/shared/variables";
-import {
-	convertCalendarMonthOnSelectDayDateDataToDate,
-	convertDateToMonthOfYear,
-} from "~/utils/date-and-time";
+import { convertCalendarMonthOnSelectDayDateDataToDate } from "~/utils/date-and-time";
 import { waitTillEndOfTick } from "~/utils/delay";
 import { getRandomUUID } from "~/utils/random";
 import { capitalizeString } from "~/utils/string";

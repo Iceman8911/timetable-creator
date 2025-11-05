@@ -1,5 +1,6 @@
 import { ReactiveMap } from "@solid-primitives/map";
 import * as v from "valibot";
+import { getRandomUUID } from "~/utils/random";
 import {
 	NumberBetweenZeroAndOneInclusivelySchema,
 	type OccurenceFrequencySchema,
@@ -42,8 +43,7 @@ export const TimeOfDaySchema = v.union([
 ]);
 export type TimeOfDaySchema = v.InferOutput<typeof TimeOfDaySchema>;
 
-/** Anything the user wants to do in their leisurre time */
-type Activity = Readonly<{
+export type ActivityProps = Readonly<{
 	id: string;
 
 	/**
@@ -122,6 +122,61 @@ type Activity = Readonly<{
 	tags: ReadonlyArray<string>;
 }>;
 
+function formatActivityTime(time: ActivityTimeSchema) {
+	if (time.type === "time") {
+		const hours = Math.floor(time.time / (1000 * 60 * 60));
+		const minutes = Math.floor((time.time % (1000 * 60 * 60)) / (1000 * 60));
+
+		if (hours === 0) return `${minutes}m`;
+		if (minutes === 0) return `${hours}h`;
+		return `${hours}h ${minutes}m` as const;
+	}
+	return `${Math.round(time.ratio * 100)}%` as const;
+}
+
+/** Anything the user wants to do in their leisurre time */
+export class Activity implements ActivityProps {
+	id: string;
+	name: string;
+	priority: ActivityPrioritySchema;
+	minTime: ActivityTimeSchema;
+	maxTime: ActivityTimeSchema;
+	idealTime: ActivityTimeSchema;
+	frequency: OccurenceFrequencySchema;
+	preferredDays: DayOfWeekSchema[];
+	preferredTimeOfDay: TimeOfDaySchema;
+	isSplittable: boolean;
+	flexibility: NumberBetweenZeroAndOneInclusivelySchema;
+	tags: ReadonlyArray<string>;
+
+	constructor(arg: Partial<ActivityProps>) {
+		this.id = arg.id ?? getRandomUUID();
+		this.name = arg.name ?? "???";
+		this.priority = arg.priority ?? "normal";
+		this.minTime = arg.minTime ?? { time: 0, type: "time" };
+		this.maxTime = arg.maxTime ?? { time: Infinity, type: "time" };
+		this.idealTime = arg.idealTime ?? { ratio: 1, type: "ratio" };
+		this.frequency = arg.frequency ?? "weekly";
+		this.preferredDays = arg.preferredDays ?? [];
+		this.preferredTimeOfDay = arg.preferredTimeOfDay ?? "any-time";
+		this.isSplittable = arg.isSplittable ?? false;
+		this.flexibility = arg.flexibility ?? 0.5;
+		this.tags = arg.tags ?? [];
+	}
+
+	get minTimeString() {
+		return formatActivityTime(this.minTime);
+	}
+
+	get idealTimeString() {
+		return formatActivityTime(this.idealTime);
+	}
+
+	get maxTimeString() {
+		return formatActivityTime(this.maxTime);
+	}
+}
+
 export class ActivityCollection {
 	private _activities = new ReactiveMap<string, Activity>();
 
@@ -129,9 +184,13 @@ export class ActivityCollection {
 		return this._activities.values();
 	}
 
-	addActivities(...activites: ReadonlyArray<Activity>): void {
+	addActivities(
+		...activites: ReadonlyArray<Partial<ActivityProps> | Activity>
+	): void {
 		for (const activity of activites) {
-			this._activities.set(activity.id, activity);
+			const resolvedActivity = new Activity(activity);
+
+			this._activities.set(resolvedActivity.id, resolvedActivity);
 		}
 	}
 
