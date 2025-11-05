@@ -301,6 +301,15 @@ function TimespansForSelectedPeriod() {
 	}
 
 	function TimespanList() {
+		const timespans = createMemo(() =>
+			Array.from(
+				store.timespans.getTimespans({
+					date: store.selectedDay,
+					type: "occursOn",
+				}),
+			),
+		);
+
 		const handleDeleteTimespan = (id: string) =>
 			setStore(
 				produce((s) => {
@@ -310,14 +319,7 @@ function TimespansForSelectedPeriod() {
 
 		return (
 			<ul class={`list overflow-y-auto bg-base-300 ${CONTAINER_CLASS}`}>
-				<Index
-					each={[
-						...store.timespans.getTimespans({
-							date: store.selectedDay,
-							type: "occursOn",
-						}),
-					]}
-				>
+				<Index each={timespans()}>
 					{(val) => {
 						return (
 							<li class="list-row">
