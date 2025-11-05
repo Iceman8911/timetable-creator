@@ -1,3 +1,4 @@
+import { ReactiveMap } from "@solid-primitives/map";
 import * as v from "valibot";
 import {
 	NumberBetweenZeroAndOneInclusivelySchema,
@@ -42,7 +43,9 @@ export const TimeOfDaySchema = v.union([
 export type TimeOfDaySchema = v.InferOutput<typeof TimeOfDaySchema>;
 
 /** Anything the user wants to do in their leisurre time */
-type ActivityProps = {
+type Activity = Readonly<{
+	id: string;
+
 	/**
 	 *
 	 * @default "???"
@@ -112,15 +115,63 @@ type ActivityProps = {
 	 */
 	flexibility: NumberBetweenZeroAndOneInclusivelySchema;
 
-	/** Optional category for grouping and balancing different types of activities.
+	/** Optional tags for grouping and balancing different types of activities.
 	 *
-	 * @default ""
+	 * @default []
 	 */
-	category: string;
-};
+	tags: ReadonlyArray<string>;
+}>;
 
-// /** Anything the user wants to do in their leisure time */
-// class Activity {
-// 	readonly name: string;
-// 	readonly priority: ActivityPrioritySchema;
-// }
+export class ActivityCollection {
+	private _activities = new ReactiveMap<string, Activity>();
+
+	get values() {
+		return this._activities.values();
+	}
+
+	addActivities(...activites: ReadonlyArray<Activity>): void {
+		for (const activity of activites) {
+			this._activities.set(activity.id, activity);
+		}
+	}
+
+	removeActivities(...ids: ReadonlyArray<string>): void {
+		for (const id of ids) {
+			this._activities.delete(id);
+		}
+	}
+
+	getActivities(
+		arg:
+			| { type: "id"; id: string }
+			| {
+					/** The results will be all the activities that have ALL the tags listed  */
+					type: "tags";
+					tags: ReadonlyArray<string>;
+			  }
+			| { type: "priority"; priority: ActivityPrioritySchema },
+	): IteratorObject<Activity> {
+		switch (arg.type) {
+			case "id": {
+				const possibleActivity = this._activities.get(arg.id);
+
+				return Iterator.from(possibleActivity ? [possibleActivity] : []);
+			}
+			case "tags": {
+				const tagsToLookFor: ReadonlySet<string> = new Set(arg.tags);
+
+				return this.values.filter((val) => {
+					const tagsToSearchIn: ReadonlySet<string> = new Set(val.tags);
+
+					const tagsInBoth: ReadonlySet<string> =
+						tagsToSearchIn.intersection(tagsToLookFor);
+
+					return tagsInBoth.size === tagsToLookFor.size;
+				});
+			}
+			case "priority": {
+				return this.values.filter((val) => val.priority === arg.priority);
+			}
+		}
+	}
+}
