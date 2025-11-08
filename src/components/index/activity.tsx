@@ -188,11 +188,6 @@ function ActivityListItem(props: { activity: Activity }) {
 					<Show when={activity().isSplittable}>
 						<span class="badge badge-info badge-xs">Splittable</span>
 					</Show>
-
-					<span class="flex items-center gap-2">
-						<span class="font-medium">Flexibility:</span>
-						{Math.round(activity().flexibility * 100)}%
-					</span>
 				</div>
 			</div>
 		</li>
@@ -255,7 +250,6 @@ function CreateActivityDialog(props: {
 	] as const satisfies DayOfWeekSchema[];
 
 	const DEFAULT_FORM_DATA = {
-		flexibility: 0.5,
 		frequency: "weekly",
 		id: "",
 		idealTime: { time: 60 * 60 * 1000, type: "time" }, // 1 hour
@@ -339,7 +333,6 @@ function CreateActivityDialog(props: {
 		}
 
 		gActivityCollections.addActivities({
-			flexibility: formData.flexibility,
 			frequency: formData.frequency,
 			id: formData.id,
 			idealTime: formData.idealTime,
@@ -521,27 +514,6 @@ function CreateActivityDialog(props: {
 							/>
 							<span class="label-text">Can be split into smaller sessions</span>
 						</label>
-					</fieldset>
-
-					<fieldset class="fieldset">
-						<legend class="fieldset-legend">
-							Flexibility: {Math.round(formData.flexibility * 100)}%
-						</legend>
-						<input
-							class="range range-primary"
-							max="1"
-							min="0"
-							onInput={(e) =>
-								handleSetFormData("flexibility", Number(e.target.value))
-							}
-							step="0.1"
-							type="range"
-							value={formData.flexibility}
-						/>
-						<div class="flex justify-between text-base-content/60 text-xs">
-							<span>Rigid</span>
-							<span>Flexible</span>
-						</div>
 					</fieldset>
 				</div>
 

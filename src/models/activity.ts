@@ -107,13 +107,13 @@ export type ActivityProps = Readonly<{
 	 */
 	isSplittable: boolean;
 
-	/** How flexible this activity is for rescheduling (between 0-1 inclusively. 0 = rigid, 1 = very flexible).
-	 *
-	 * Used by scheduling algorithm to determine which activities to move when conflicts arise.
-	 *
-	 * @default 0.5
-	 */
-	flexibility: NumberBetweenZeroAndOneInclusivelySchema;
+	// /** How flexible this activity is for rescheduling (between 0-1 inclusively. 0 = rigid, 1 = very flexible).
+	//  *
+	//  * Used by scheduling algorithm to determine which activities to move when conflicts arise.
+	//  *
+	//  * @default 0.5
+	//  */
+	// flexibility: NumberBetweenZeroAndOneInclusivelySchema;
 
 	/** Optional tags for grouping and balancing different types of activities.
 	 *
@@ -146,7 +146,7 @@ export class Activity implements ActivityProps {
 	preferredDays: DayOfWeekSchema[];
 	preferredTimeOfDay: TimeOfDaySchema;
 	isSplittable: boolean;
-	flexibility: NumberBetweenZeroAndOneInclusivelySchema;
+	// flexibility: NumberBetweenZeroAndOneInclusivelySchema;
 	tags: ReadonlyArray<string>;
 
 	constructor(arg: Partial<ActivityProps>) {
@@ -160,7 +160,7 @@ export class Activity implements ActivityProps {
 		this.preferredDays = arg.preferredDays ?? [];
 		this.preferredTimeOfDay = arg.preferredTimeOfDay ?? "any-time";
 		this.isSplittable = arg.isSplittable ?? false;
-		this.flexibility = arg.flexibility ?? 0.5;
+		// this.flexibility = arg.flexibility ?? 0.5;
 		this.tags = arg.tags ?? [];
 	}
 
