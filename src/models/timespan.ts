@@ -162,7 +162,7 @@ function convertTimespanTimeValueTo24HourString(
  *
  * Uses 12-hour strings for consistency but can be initialized from 24-hour strings that time inputs produce.
  */
-class Timespan {
+export class Timespan {
 	readonly id: string = getRandomUUID();
 
 	/** Used with `refDate` to determine how often this timespan will occur. */
