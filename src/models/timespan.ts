@@ -233,9 +233,9 @@ class Timespan {
 		return createMutable(this);
 	}
 
-	/** In minutes */
+	/** In milliseconds */
 	get duration(): number {
-		return this.end - this.start;
+		return (this.end - this.start) * 60 * 1000;
 	}
 
 	/** @example "11:04 AM" */
