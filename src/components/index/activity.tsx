@@ -178,11 +178,11 @@ function ActivityListItem(props: { activity: Activity }) {
 					</div>
 				</Show>
 
-				<div class="flex items-center gap-2 text-base-content/60 text-xs">
+				{/*<div class="flex items-center gap-2 text-base-content/60 text-xs">
 					<Show when={activity().isSplittable}>
 						<span class="badge badge-info badge-xs">Splittable</span>
 					</Show>
-				</div>
+				</div>*/}
 			</div>
 		</li>
 	);
@@ -246,7 +246,7 @@ function CreateActivityDialog(props: {
 	const DEFAULT_FORM_DATA = {
 		frequency: "weekly",
 		id: "",
-		isSplittable: false,
+		// isSplittable: false,
 		maxTime: { time: 2 * 60 * 60 * 1000, type: "time" }, // 2 hours
 		minTime: { time: 30 * 60 * 1000, type: "time" }, // 30 minutes
 		name: "",
@@ -328,7 +328,7 @@ function CreateActivityDialog(props: {
 		gActivityCollections.addActivities({
 			frequency: formData.frequency,
 			id: formData.id,
-			isSplittable: formData.isSplittable,
+			// isSplittable: formData.isSplittable,
 			maxTime: formData.maxTime,
 			minTime: formData.minTime,
 			name: formData.name,
@@ -485,7 +485,7 @@ function CreateActivityDialog(props: {
 				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<fieldset class="fieldset overflow-auto contain-content sm:contain-strict">
 						<legend class="fieldset-legend">Options</legend>
-						<label class="label cursor-pointer justify-start gap-3">
+						{/*<label class="label cursor-pointer justify-start gap-3">
 							<input
 								checked={formData.isSplittable}
 								class="checkbox"
@@ -495,7 +495,7 @@ function CreateActivityDialog(props: {
 								type="checkbox"
 							/>
 							<span class="label-text">Can be split into smaller sessions</span>
-						</label>
+						</label>*/}
 					</fieldset>
 				</div>
 

@@ -93,11 +93,11 @@ export type ActivityProps = Readonly<{
 	 */
 	preferredTimeOfDay: TimeOfDaySchema;
 
-	/** Whether this activity can be split into multiple smaller sessions.
-	 *
-	 * @default false
-	 */
-	isSplittable: boolean;
+	// /** Whether this activity can be split into multiple smaller sessions.
+	//  *
+	//  * @default false
+	//  */
+	// isSplittable: boolean;
 
 	// /** How flexible this activity is for rescheduling (between 0-1 inclusively. 0 = rigid, 1 = very flexible).
 	//  *
@@ -136,7 +136,7 @@ export class Activity implements ActivityProps {
 	frequency: OccurenceFrequencySchema;
 	preferredDays: DayOfWeekSchema[];
 	preferredTimeOfDay: TimeOfDaySchema;
-	isSplittable: boolean;
+	// isSplittable: boolean;
 	// flexibility: NumberBetweenZeroAndOneInclusivelySchema;
 	tags: ReadonlyArray<string>;
 
@@ -149,7 +149,7 @@ export class Activity implements ActivityProps {
 		this.frequency = arg.frequency ?? "weekly";
 		this.preferredDays = arg.preferredDays ?? [];
 		this.preferredTimeOfDay = arg.preferredTimeOfDay ?? "any-time";
-		this.isSplittable = arg.isSplittable ?? false;
+		// this.isSplittable = arg.isSplittable ?? false;
 		// this.flexibility = arg.flexibility ?? 0.5;
 		this.tags = arg.tags ?? [];
 	}
