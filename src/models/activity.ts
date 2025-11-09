@@ -175,6 +175,24 @@ export class Activity implements ActivityProps {
 	get maxTimeString() {
 		return formatActivityTime(this.maxTime);
 	}
+
+	realMinTime(refTime: number) {
+		return this.minTime.type === "time"
+			? this.minTime.time
+			: this.minTime.ratio * refTime;
+	}
+
+	realMaxTime(refTime: number) {
+		return this.maxTime.type === "time"
+			? this.maxTime.time
+			: this.maxTime.ratio * refTime;
+	}
+
+	realidealTime(refTime: number) {
+		return this.idealTime.type === "time"
+			? this.idealTime.time
+			: this.idealTime.ratio * refTime;
+	}
 }
 
 export class ActivityCollection {
