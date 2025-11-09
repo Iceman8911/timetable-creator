@@ -88,18 +88,12 @@ function ActivityListItem(props: { activity: Activity }) {
 	const timeDisplay = createMemo(() => {
 		const min = activity().minTimeString;
 		const max = activity().maxTimeString;
-		const ideal = activity().idealTimeString;
 
 		const maxTime = activity().maxTime;
 
 		// Show range if min and max are different
 		if (min !== max && maxTime.type === "time" && maxTime.time !== Infinity) {
 			return `${min} - ${max}`;
-		}
-
-		// Show ideal time if it's different from min
-		if (ideal !== min) {
-			return `~${ideal}`;
 		}
 
 		return min;
@@ -252,7 +246,6 @@ function CreateActivityDialog(props: {
 	const DEFAULT_FORM_DATA = {
 		frequency: "weekly",
 		id: "",
-		idealTime: { time: 60 * 60 * 1000, type: "time" }, // 1 hour
 		isSplittable: false,
 		maxTime: { time: 2 * 60 * 60 * 1000, type: "time" }, // 2 hours
 		minTime: { time: 30 * 60 * 1000, type: "time" }, // 30 minutes
@@ -304,7 +297,7 @@ function CreateActivityDialog(props: {
 
 	const handleTimeInput = (
 		e: Event & { target: HTMLInputElement },
-		timeField: "minTime" | "maxTime" | "idealTime",
+		timeField: "minTime" | "maxTime",
 	) => {
 		const timeValue = parseTimeInput(e.target.value);
 		handleSetFormData(timeField, timeValue);
@@ -335,7 +328,6 @@ function CreateActivityDialog(props: {
 		gActivityCollections.addActivities({
 			frequency: formData.frequency,
 			id: formData.id,
-			idealTime: formData.idealTime,
 			isSplittable: formData.isSplittable,
 			maxTime: formData.maxTime,
 			minTime: formData.minTime,
@@ -408,16 +400,6 @@ function CreateActivityDialog(props: {
 							onInput={(e) => handleTimeInput(e, "minTime")}
 							type="time"
 							value={formatTimeForInput(formData.minTime)}
-						/>
-					</fieldset>
-
-					<fieldset class="fieldset">
-						<legend class="fieldset-legend">Ideal Time</legend>
-						<input
-							class="input w-full"
-							onInput={(e) => handleTimeInput(e, "idealTime")}
-							type="time"
-							value={formatTimeForInput(formData.idealTime)}
 						/>
 					</fieldset>
 

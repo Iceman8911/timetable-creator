@@ -74,14 +74,6 @@ export type ActivityProps = Readonly<{
 	 */
 	maxTime: ActivityTimeSchema;
 
-	/** The ideal amount of time an activity *may* last.
-	 *
-	 * Has less priority than the `minTime` and `maxTime` properties if also present.
-	 *
-	 * @default { ratio: 1, type: "ratio" }
-	 */
-	idealTime: ActivityTimeSchema;
-
 	/** How often this activity should occur in the schedule.
 	 *
 	 * @default "weekly"
@@ -141,7 +133,6 @@ export class Activity implements ActivityProps {
 	priority: ActivityPrioritySchema;
 	minTime: ActivityTimeSchema;
 	maxTime: ActivityTimeSchema;
-	idealTime: ActivityTimeSchema;
 	frequency: OccurenceFrequencySchema;
 	preferredDays: DayOfWeekSchema[];
 	preferredTimeOfDay: TimeOfDaySchema;
@@ -155,7 +146,6 @@ export class Activity implements ActivityProps {
 		this.priority = arg.priority ?? "normal";
 		this.minTime = arg.minTime ?? { time: 0, type: "time" };
 		this.maxTime = arg.maxTime ?? { time: Infinity, type: "time" };
-		this.idealTime = arg.idealTime ?? { ratio: 1, type: "ratio" };
 		this.frequency = arg.frequency ?? "weekly";
 		this.preferredDays = arg.preferredDays ?? [];
 		this.preferredTimeOfDay = arg.preferredTimeOfDay ?? "any-time";
@@ -166,10 +156,6 @@ export class Activity implements ActivityProps {
 
 	get minTimeString() {
 		return formatActivityTime(this.minTime);
-	}
-
-	get idealTimeString() {
-		return formatActivityTime(this.idealTime);
 	}
 
 	get maxTimeString() {
@@ -186,12 +172,6 @@ export class Activity implements ActivityProps {
 		return this.maxTime.type === "time"
 			? this.maxTime.time
 			: this.maxTime.ratio * refTime;
-	}
-
-	realidealTime(refTime: number) {
-		return this.idealTime.type === "time"
-			? this.idealTime.time
-			: this.idealTime.ratio * refTime;
 	}
 }
 
