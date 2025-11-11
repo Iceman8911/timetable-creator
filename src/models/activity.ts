@@ -141,14 +141,14 @@ export class Activity implements ActivityProps {
 	tags: ReadonlyArray<string>;
 
 	constructor(arg: Partial<ActivityProps>) {
-		this.id = arg.id ?? getRandomUUID();
-		this.name = arg.name ?? "???";
-		this.priority = arg.priority ?? "normal";
-		this.minTime = arg.minTime ?? { time: 0, type: "time" };
-		this.maxTime = arg.maxTime ?? { time: Infinity, type: "time" };
-		this.frequency = arg.frequency ?? "weekly";
-		this.preferredDays = arg.preferredDays ?? [];
-		this.preferredTimeOfDay = arg.preferredTimeOfDay ?? "any-time";
+		this.id = arg.id || getRandomUUID();
+		this.name = arg.name || "???";
+		this.priority = arg.priority || "normal";
+		this.minTime = arg.minTime || { time: 0, type: "time" };
+		this.maxTime = arg.maxTime || { time: Infinity, type: "time" };
+		this.frequency = arg.frequency || "weekly";
+		this.preferredDays = arg.preferredDays || [];
+		this.preferredTimeOfDay = arg.preferredTimeOfDay || "any-time";
 		// this.isSplittable = arg.isSplittable ?? false;
 		// this.flexibility = arg.flexibility ?? 0.5;
 		this.tags = arg.tags ?? [];
