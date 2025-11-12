@@ -1,6 +1,6 @@
 import PlusIcon from "lucide-solid/icons/plus";
 import EditIcon from "lucide-solid/icons/square-pen";
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, createSelector, createSignal, For, Show } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import * as v from "valibot";
 import {
@@ -10,7 +10,10 @@ import {
 	type ActivityTimeSchema,
 	TimeOfDaySchema,
 } from "~/models/activity";
-import { OccurenceFrequencySchema } from "~/models/shared";
+import {
+	NumberBetweenZeroAndOneInclusivelySchema,
+	OccurenceFrequencySchema,
+} from "~/models/shared";
 import type { DayOfWeekSchema } from "~/models/timespan";
 import { gActivityCollections } from "~/shared/variables";
 import { getRandomUUID } from "~/utils/random";
@@ -262,6 +265,16 @@ function CreateActivityDialog(props: {
 			: structuredClone(DEFAULT_FORM_DATA),
 	);
 
+	const [minTimeType, setMinTimeType] = createSignal<
+		ActivityTimeSchema["type"]
+	>(formData.minTime.type);
+	const [maxTimeType, setMaxTimeType] = createSignal<
+		ActivityTimeSchema["type"]
+	>(formData.maxTime.type);
+
+	const minTimeTypeSelector = createSelector(minTimeType);
+	const maxTimeTypeSelector = createSelector(maxTimeType);
+
 	let $nameInput!: HTMLInputElement;
 
 	const formatTimeForInput = (time: ActivityTimeSchema) => {
@@ -269,18 +282,35 @@ function CreateActivityDialog(props: {
 			const hours = Math.floor(time.time / (1000 * 60 * 60));
 			const minutes = Math.floor((time.time % (1000 * 60 * 60)) / (1000 * 60));
 			return `${`${hours}`.padStart(2, "0")}:${`${minutes}`.padStart(2, "0")}`;
+		} else {
+			// Since the input uses values between 1 and 100 inclusively
+			return time.ratio * 100;
 		}
-		return "";
 	};
 
-	const parseTimeInput = (timeString: string): ActivityTimeSchema => {
-		const [hoursStr, minutesStr] = timeString.split(":");
-		const hours = Number(hoursStr);
-		const minutes = Number(minutesStr);
-		return {
-			time: (hours * 60 + minutes) * 60 * 1000,
-			type: "time",
-		};
+	const parseTimeInput = (
+		timeString: string,
+		timeType: ActivityTimeSchema["type"],
+	): ActivityTimeSchema => {
+		if (timeType === "time") {
+			const [hoursStr, minutesStr] = timeString.split(":");
+			const hours = Number(hoursStr);
+			const minutes = Number(minutesStr);
+
+			return {
+				time: (hours * 60 + minutes) * 60 * 1000,
+				type: "time",
+			};
+		} else {
+			return {
+				// Since the `timeString` will be between 1 and 100 inclusively
+				ratio: v.parse(
+					NumberBetweenZeroAndOneInclusivelySchema,
+					Number(timeString) / 100,
+				),
+				type: "ratio",
+			};
+		}
 	};
 
 	const handleSetFormData = <K extends keyof ActivityProps>(
@@ -298,9 +328,22 @@ function CreateActivityDialog(props: {
 	const handleTimeInput = (
 		e: Event & { target: HTMLInputElement },
 		timeField: "minTime" | "maxTime",
+		timeType: ActivityTimeSchema["type"],
 	) => {
-		const timeValue = parseTimeInput(e.target.value);
+		const timeValue = parseTimeInput(e.target.value, timeType);
 		handleSetFormData(timeField, timeValue);
+	};
+
+	const handleTimeType = (
+		{ target: { value } }: Event & { target: HTMLSelectElement },
+		timeField: "minTime" | "maxTime",
+	) => {
+		const timeValue: ActivityTimeSchema["type"] =
+			value === "ratio" ? value : "time";
+
+		timeField === "maxTime"
+			? setMaxTimeType(timeValue)
+			: setMinTimeType(timeValue);
 	};
 
 	const handleDayToggle = (day: DayOfWeekSchema) => {
@@ -392,23 +435,63 @@ function CreateActivityDialog(props: {
 				</fieldset>
 
 				{/* Time Configuration */}
-				<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<fieldset class="fieldset">
 						<legend class="fieldset-legend">Min Time</legend>
+
+						<select
+							class="select w-full"
+							onInput={(e) => handleTimeType(e, "minTime")}
+						>
+							<option selected={minTimeTypeSelector("time")} value="time">
+								Raw Time
+							</option>
+							<option selected={minTimeTypeSelector("ratio")} value="ratio">
+								Total Time Ratio
+							</option>
+						</select>
+
 						<input
 							class="input w-full"
-							onInput={(e) => handleTimeInput(e, "minTime")}
-							type="time"
+							max={minTimeTypeSelector("ratio") ? 100 : undefined}
+							min={minTimeTypeSelector("ratio") ? 1 : undefined}
+							onInput={(e) => handleTimeInput(e, "minTime", minTimeType())}
+							placeholder={
+								minTimeTypeSelector("ratio")
+									? "Enter a number from 1 till 100"
+									: ""
+							}
+							type={minTimeTypeSelector("ratio") ? "number" : "time"}
 							value={formatTimeForInput(formData.minTime)}
 						/>
 					</fieldset>
 
 					<fieldset class="fieldset">
 						<legend class="fieldset-legend">Max Time</legend>
+
+						<select
+							class="select w-full"
+							onInput={(e) => handleTimeType(e, "maxTime")}
+						>
+							<option selected={maxTimeTypeSelector("time")} value="time">
+								Raw Time
+							</option>
+							<option selected={maxTimeTypeSelector("ratio")} value="ratio">
+								Total Time Ratio
+							</option>
+						</select>
+
 						<input
 							class="input w-full"
-							onInput={(e) => handleTimeInput(e, "maxTime")}
-							type="time"
+							max={maxTimeTypeSelector("ratio") ? 100 : undefined}
+							min={maxTimeTypeSelector("ratio") ? 1 : undefined}
+							onInput={(e) => handleTimeInput(e, "maxTime", maxTimeType())}
+							placeholder={
+								maxTimeTypeSelector("ratio")
+									? "Enter a number from 1 till 100"
+									: ""
+							}
+							type={maxTimeTypeSelector("ratio") ? "number" : "time"}
 							value={formatTimeForInput(formData.maxTime)}
 						/>
 					</fieldset>
