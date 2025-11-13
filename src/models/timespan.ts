@@ -11,6 +11,11 @@ import {
 import { getRandomUUID } from "~/utils/random";
 import type { OccurenceFrequencySchema } from "./shared";
 
+export type TimeRange = {
+	start: Date;
+	end: Date;
+};
+
 const {
 	DAY_OF_WEEK: DAY_OF_WEEK_FORMATTER,
 	DAY_OF_MONTH: DAY_OF_MONTH_FORMATTER,

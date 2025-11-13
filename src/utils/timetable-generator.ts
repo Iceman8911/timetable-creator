@@ -5,7 +5,11 @@ import type {
 	ActivityPrioritySchema,
 	TimeOfDaySchema,
 } from "~/models/activity";
-import type { Timespan, TimespanCollection } from "~/models/timespan";
+import type {
+	TimeRange,
+	Timespan,
+	TimespanCollection,
+} from "~/models/timespan";
 import { convertDateToDayOfWeek } from "./date-and-time";
 
 /** Time of day periods in minutes since midnight */
@@ -27,11 +31,6 @@ const PRIORITY_VALUES = {
 	lowest: 20,
 	normal: 60,
 } as const satisfies Record<ActivityPrioritySchema, number>;
-
-type TimeRange = {
-	start: Date;
-	end: Date;
-};
 
 type Activities = ReadonlyArray<Readonly<Activity>>;
 
