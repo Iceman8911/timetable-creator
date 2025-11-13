@@ -53,7 +53,7 @@ type ActivityAllocation = {
 	durationMinutes: number;
 };
 
-type TimetableResult = {
+export type TimetableResult = {
 	allocations: Map<
 		string,
 		{
