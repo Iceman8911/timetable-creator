@@ -10,7 +10,8 @@ export const DATE_FNS_FORMATTER = {
 	MONTH_OF_YEAR: "MMMM",
 	TWELVE_HOUR: "hh:mm a",
 	TWENTY_FOUR_HOUR: "HH:mm",
-	YEAR_MONTH_DAY: "y M d",
+	/** The hypens are for parsing dates into date input values like "2025-10-02" */
+	YEAR_MONTH_DAY: "y-MM-dd",
 } as const;
 
 export const DAYS_OF_WEEK = [

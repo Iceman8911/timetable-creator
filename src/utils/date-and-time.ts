@@ -28,7 +28,7 @@ export function convertCalendarMonthOnSelectDayDateDataToDate(
 	data: CalenderMonthPropsSchema,
 ): Date {
 	return dateFns.parse(
-		`${data.year} ${data.month} ${data.day}`,
+		`${data.year}-${data.month}-${data.day}`,
 		DATE_FNS_FORMATTER.YEAR_MONTH_DAY,
 		new Date(0),
 	);
