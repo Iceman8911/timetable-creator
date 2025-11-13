@@ -451,7 +451,7 @@ function CreateTimespanDialog(props: {
 	}
 
 	return (
-		<BaseModal modalId={props.modalId}>
+		<BaseModal modalId={props.modalId} title="Create a Timespan">
 			<form
 				class="grid grid-rows-[1fr_1fr_1fr_3rem] gap-x-4 gap-y-2 rounded-box border border-base-300 bg-base-200 p-4 *:self-center"
 				onSubmit={handleCreateTimespan}

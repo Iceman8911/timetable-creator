@@ -388,15 +388,14 @@ function CreateActivityDialog(props: {
 	};
 
 	return (
-		<BaseModal modalId={props.modalId}>
+		<BaseModal
+			modalId={props.modalId}
+			title={isEditMode() ? "Edit Activity" : "Create New Activity"}
+		>
 			<form
 				class="grid max-w-2xl gap-4 rounded-box border border-base-300 bg-base-200 p-4"
 				onSubmit={handleCreateActivity}
 			>
-				<h3 class="font-semibold text-lg">
-					{isEditMode() ? "Edit Activity" : "Create New Activity"}
-				</h3>
-
 				{/* Name */}
 				<fieldset class="fieldset">
 					<legend class="fieldset-legend">
