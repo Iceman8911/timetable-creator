@@ -14,13 +14,21 @@ export function BaseButton(props: ComponentProps<"button">) {
 	);
 }
 
-export function ErrorButton(props: { onClick: () => void; class?: string }) {
+export function ErrorButton(props: {
+	onClick: () => void;
+	class?: string;
+	title?: string;
+	disabled?: boolean;
+}) {
 	return (
 		<BaseButton
 			class={`btn-error btn-circle ${props.class ?? ""}`}
 			onClick={props.onClick}
+			title={props.title ?? "Delete"}
+			disabled={props.disabled}
+			aria-label={props.title ?? "Delete"}
 		>
-			<XIcon />
+			<XIcon class="size-4" />
 		</BaseButton>
 	);
 }
@@ -28,13 +36,18 @@ export function ErrorButton(props: { onClick: () => void; class?: string }) {
 export function OtherOptionsButton(props: {
 	onClick: () => void;
 	class?: string;
+	title?: string;
+	disabled?: boolean;
 }) {
 	return (
 		<BaseButton
 			class={`btn-circle ${props.class ?? ""}`}
 			onClick={props.onClick}
+			title={props.title ?? "More options"}
+			disabled={props.disabled}
+			aria-label={props.title ?? "More options"}
 		>
-			<EllipsisIcon />
+			<EllipsisIcon class="size-4" />
 		</BaseButton>
 	);
 }

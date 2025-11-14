@@ -274,13 +274,19 @@ function allocateActivitiesToTimespans(
 			if (remainingMinutes <= 0) break;
 
 			const toAllocate = Math.min(slot.durationMinutes, remainingMinutes);
+			const endMinutes = slot.startMinutes + toAllocate;
+
+			// Format date for display (include date if activity spans multiple days)
+			const dateStr = dateFns.format(slot.date, "EEE, MMM d");
+			const timeSpanStr = `${minutesToTimeString(slot.startMinutes)} - ${minutesToTimeString(endMinutes)}`;
+			const fullTimespanString = `${dateStr}: ${timeSpanStr}`;
 
 			activityAllocations.push({
 				activity,
 				date: slot.date,
 				durationMinutes: toAllocate,
 				startMinutes: slot.startMinutes,
-				timespanString: `${minutesToTimeString(slot.startMinutes)} - ${minutesToTimeString(slot.startMinutes + toAllocate)}`,
+				timespanString: fullTimespanString,
 			});
 
 			// Update slot capacity (consumes the slot)
